@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/ci.yml)
 [![Pages](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/pages.yml/badge.svg)](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Drop in as many T-Mobile bill PDFs as you have — summary or detailed, any mix
 of years — and get a verified dashboard of charges and payments over any
@@ -10,7 +11,8 @@ your browser. Files are never uploaded**, there is no account, and the page
 makes no external requests after load (enforced by a Content-Security-Policy
 with `connect-src 'none'`).
 
-Live site: https://enonymous1.github.io/carrier-bill-dashboard/
+Live site (once GitHub Pages is enabled for the repo):
+https://enonymous1.github.io/carrier-bill-dashboard/
 (add `?demo=1` for the fictional demo dataset)
 
 ![Desktop, dark](screenshots/desktop-dark.png)

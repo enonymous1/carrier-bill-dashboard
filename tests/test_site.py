@@ -70,6 +70,55 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.2.0"' in read("pyproject.toml")
-    assert "v0.2.0" in read("index.html")
-    assert "## 0.2.0" in read("CHANGELOG.md")
+    assert 'version = "0.2.1"' in read("pyproject.toml")
+    assert "v0.2.1" in read("index.html")
+    assert "## 0.2.1" in read("CHANGELOG.md")
+
+
+def test_screenshots_manifest_matches_files():
+    import json
+
+    manifest = json.loads(read("screenshots/manifest.json"))
+    assert "demo" in manifest["source"]
+    files = {shot["file"] for shot in manifest["shots"]}
+    assert files == {
+        "desktop-dark.png", "desktop-light.png",
+        "mobile-dark.png", "mobile-light.png",
+    }
+    for shot in manifest["shots"]:
+        assert (ROOT / "screenshots" / shot["file"]).exists()
+        # Mobile shots must come from a device descriptor (touch +
+        # mobile UA), not a bare width resize of a desktop window.
+        if shot["file"].startswith("mobile"):
+            assert shot["is_mobile"] and shot["has_touch"]
+            assert "Mobile" in shot["user_agent"]
+
+
+def test_palette_contrast_meets_wcag_aa():
+    import re
+
+    css = read("assets/css/app.css")
+
+    def luminance(hex_color):
+        channels = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [
+            c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+            for c in channels
+        ]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    def ratio(a, b):
+        la, lb = luminance(a), luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+    blocks = re.findall(
+        r'html\[data-palette="(\w+)"\]\[data-theme="(\w+)"\] \{([^}]+)\}', css)
+    assert len(blocks) == 10  # five palettes x light/dark
+    pairs = [("text", "bg"), ("text", "surface"), ("muted", "bg"),
+             ("muted", "surface"), ("accent", "bg"), ("accent", "surface"),
+             ("accent-text", "accent")]
+    for palette, theme, body in blocks:
+        tokens = dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-f]{6})", body))
+        for fg, bg in pairs:
+            value = ratio(tokens[f"--{fg}"], tokens[f"--{bg}"])
+            assert value >= 4.5, f"{palette}/{theme} {fg} on {bg}: {value:.2f}"

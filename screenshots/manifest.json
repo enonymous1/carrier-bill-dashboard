@@ -1,0 +1,64 @@
+{
+  "source": "fictional demo data (?demo=1); never real bills",
+  "captured": "2026-12-13",
+  "tool": "tools/capture_screenshots.py (Playwright device descriptors)",
+  "note": "Mobile shots are device emulation (viewport, DPR, touch, mobile UA), not a physical phone.",
+  "shots": [
+    {
+      "file": "desktop-dark.png",
+      "device": "Desktop Chrome",
+      "emulated": true,
+      "color_scheme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"
+    },
+    {
+      "file": "desktop-light.png",
+      "device": "Desktop Chrome",
+      "emulated": true,
+      "color_scheme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36"
+    },
+    {
+      "file": "mobile-dark.png",
+      "device": "Pixel 7",
+      "emulated": true,
+      "color_scheme": "dark",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "device_scale_factor": 2.625,
+      "is_mobile": true,
+      "has_touch": true,
+      "user_agent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36"
+    },
+    {
+      "file": "mobile-light.png",
+      "device": "Pixel 7",
+      "emulated": true,
+      "color_scheme": "light",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "device_scale_factor": 2.625,
+      "is_mobile": true,
+      "has_touch": true,
+      "user_agent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36"
+    }
+  ]
+}

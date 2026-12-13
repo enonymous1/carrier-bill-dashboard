@@ -1,24 +1,40 @@
 """Capture the standard four-shot set (desktop/mobile x dark/light)
 from the fictional demo data. Never capture real bills.
 
+Shots use Playwright device descriptors, not a bare width resize:
+the mobile shots run with a real phone descriptor (viewport, device
+pixel ratio, touch, mobile user agent, overlay scrollbars), and the
+desktop shots with a desktop descriptor at 1440x1000. That is closer
+to real life than shrinking a desktop window, but it is still
+emulation, not a physical device; screenshots/manifest.json records
+exactly what produced each shot so comparisons stay honest.
+
 Requires Playwright + Chromium:
     pip install playwright && playwright install chromium
     python tools/capture_screenshots.py
+
+Optional environment:
+    CBD_CHROMIUM_PATH  use an existing Chromium binary
+    CBD_CHROME_ARGS    extra Chromium args, space-separated
 """
 
 from __future__ import annotations
 
 import functools
 import http.server
+import json
+import os
 import threading
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# (filename, device descriptor, color scheme, viewport override or None)
 SHOTS = [
-    ("desktop-dark.png", {"width": 1440, "height": 1000}, "dark", False),
-    ("desktop-light.png", {"width": 1440, "height": 1000}, "light", False),
-    ("mobile-dark.png", {"width": 390, "height": 844}, "dark", True),
-    ("mobile-light.png", {"width": 390, "height": 844}, "light", True),
+    ("desktop-dark.png", "Desktop Chrome", "dark", {"width": 1440, "height": 1000}),
+    ("desktop-light.png", "Desktop Chrome", "light", {"width": 1440, "height": 1000}),
+    ("mobile-dark.png", "Pixel 7", "dark", None),
+    ("mobile-light.png", "Pixel 7", "light", None),
 ]
 
 
@@ -32,26 +48,50 @@ def main() -> int:
     thread.start()
     out = ROOT / "screenshots"
     out.mkdir(exist_ok=True)
+    manifest_shots = []
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
-            for name, viewport, scheme, mobile in SHOTS:
-                context = browser.new_context(
-                    viewport=viewport,
-                    color_scheme=scheme,
-                    is_mobile=mobile,
-                    has_touch=mobile,
-                    device_scale_factor=2 if mobile else 1,
-                )
+            launch_kwargs = {}
+            if os.environ.get("CBD_CHROMIUM_PATH"):
+                launch_kwargs["executable_path"] = os.environ["CBD_CHROMIUM_PATH"]
+            if os.environ.get("CBD_CHROME_ARGS"):
+                launch_kwargs["args"] = os.environ["CBD_CHROME_ARGS"].split()
+            browser = pw.chromium.launch(**launch_kwargs)
+            for name, device, scheme, viewport in SHOTS:
+                descriptor = dict(pw.devices[device])
+                if viewport:
+                    descriptor["viewport"] = viewport
+                context = browser.new_context(**descriptor, color_scheme=scheme)
                 page = context.new_page()
                 page.goto(f"http://127.0.0.1:{port}/?demo=1", wait_until="networkidle")
                 page.wait_for_selector("#summary-cards .stat-card")
                 page.screenshot(path=out / name)
+                manifest_shots.append({
+                    "file": name,
+                    "device": device,
+                    "emulated": True,
+                    "color_scheme": scheme,
+                    "viewport": descriptor["viewport"],
+                    "device_scale_factor": descriptor.get("device_scale_factor", 1),
+                    "is_mobile": descriptor.get("is_mobile", False),
+                    "has_touch": descriptor.get("has_touch", False),
+                    "user_agent": descriptor.get("user_agent", ""),
+                })
                 context.close()
-                print(f"captured screenshots/{name}")
+                print(f"captured screenshots/{name} ({device}, {scheme})")
             browser.close()
     finally:
         server.shutdown()
+    manifest = {
+        "source": "fictional demo data (?demo=1); never real bills",
+        "captured": date.today().isoformat(),
+        "tool": "tools/capture_screenshots.py (Playwright device descriptors)",
+        "note": "Mobile shots are device emulation (viewport, DPR, touch, "
+                "mobile UA), not a physical phone.",
+        "shots": manifest_shots,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print("wrote screenshots/manifest.json")
     return 0
 
 

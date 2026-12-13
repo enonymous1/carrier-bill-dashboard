@@ -11,8 +11,10 @@
   <meta property="og:title" content="Carrier Bill Dashboard">
   <meta property="og:description" content="Drop in T-Mobile bill PDFs and get a verified charges, payments, lines, devices, and usage dashboard. Everything parses in your browser; nothing is uploaded.">
   <meta property="og:url" content="https://enonymous1.github.io/carrier-bill-dashboard/">
+  <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
+  <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.2.0">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.2.1">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored values are the MODE
@@ -115,8 +117,7 @@
 
     <section class="panel" aria-labelledby="import-heading">
       <h2 id="import-heading">Import bills</h2>
-      <div id="drop-zone" class="drop-zone" tabindex="0" role="button"
-           aria-label="Drop bill PDFs here, or activate to choose files">
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button">
         <p><strong>Drop bill PDFs or a backup JSON here</strong> or click to choose files.</p>
         <p class="muted">Summary and detailed bills, many at once. Duplicate files are
         detected by SHA-256 hash and skipped; a summary + detailed pair for the
@@ -148,32 +149,32 @@
       </div>
       <div id="summary-cards" class="card-grid"></div>
       <h3>Monthly charges by category</h3>
-      <div id="trend-chart" class="chart" role="img" aria-label="Stacked bar chart of monthly charges by category"></div>
+      <div id="trend-chart" class="chart" role="img" tabindex="0" aria-label="Stacked bar chart of monthly charges by category"></div>
       <div id="trend-legend" class="legend"></div>
 
       <h3>Bills in range</h3>
-      <div class="table-wrap"><table id="bills-table"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Bills table"><table id="bills-table"></table></div>
 
       <h3>Breakdown by line</h3>
-      <div class="table-wrap"><table id="lines-table"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Lines table"><table id="lines-table"></table></div>
 
       <h3>Breakdown by device (equipment installments)</h3>
-      <div class="table-wrap"><table id="devices-table"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Devices table"><table id="devices-table"></table></div>
       <div id="future-changes"></div>
 
       <h3>Services &amp; subscriptions</h3>
-      <div class="table-wrap"><table id="services-table"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Services table"><table id="services-table"></table></div>
 
       <h3>Payments &amp; balances</h3>
       <p class="muted">Bills reference payments; they are not a payment ledger. Each
       “thanks for paying your last bill” line is one observed payment, deduped across
       bills. Missing bill months mean missing payment references.</p>
-      <div class="table-wrap"><table id="payments-table"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Payments table"><table id="payments-table"></table></div>
 
       <h3>Usage detail</h3>
       <div id="usage-summary"></div>
-      <div id="usage-heatmap" class="chart" role="img" aria-label="Heatmap of calls and messages by weekday and hour"></div>
-      <div class="table-wrap"><table id="contacts-table"></table></div>
+      <div id="usage-heatmap" class="chart" role="img" tabindex="0" aria-label="Heatmap of calls and messages by weekday and hour"></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Top contacts table"><table id="contacts-table"></table></div>
 
       <h3>Verification</h3>
       <div id="verification"></div>
@@ -211,11 +212,11 @@
   </main>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.2.0 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.2.1 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.2.0"></script>
-  <script type="module" src="assets/js/app.js?v=0.2.0"></script>
+  <script src="assets/js/theme-picker.js?v=0.2.1"></script>
+  <script type="module" src="assets/js/app.js?v=0.2.1"></script>
 </body>
 </html>

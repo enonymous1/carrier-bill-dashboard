@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 — 2026-12-13
+
+- Pre-push standards pass: screenshots manifest + guard test, computed
+  WCAG AA contrast test for all five palettes (ember light accent
+  darkened to pass on surface), axe 0 violations desktop/mobile x
+  dark/light (drop-zone accessible name, keyboard-focusable scroll
+  regions), license badge, og:image + canonical, pytest pinned in CI,
+  Python 3.13 leg.
+- Screenshot capture now uses Playwright device descriptors (Desktop
+  Chrome 1440x1000; Pixel 7 with DPR/touch/mobile UA) instead of a
+  bare width resize, writes screenshots/manifest.json recording what
+  produced each shot, and was proven end-to-end. Still emulation, not
+  a physical phone, and labeled as such.
+
 ## 0.2.0 — 2026-12-13
 
 - Backup export + re-import: "Download backup" writes one versioned JSON
