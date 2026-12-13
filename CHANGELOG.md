@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — 2026-12-13
+
+- Simplified to Slate-only, picker-only Light/Dark/Auto. The
+  five-palette picker belongs to the template repos (preview before
+  choosing); real projects carry one chosen palette. Stored palette
+  choices from earlier builds are cleaned up on load.
+
 ## 0.2.1 — 2026-12-13
 
 - Pre-push standards pass: screenshots manifest + guard test, computed

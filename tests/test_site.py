@@ -29,8 +29,10 @@ def test_theme_picker_standard():
     text = read("index.html")
     for option in ("light", "dark", "auto"):
         assert f'data-theme-option="{option}"' in text
-    for palette in ("slate", "ocean", "forest", "ember", "plum"):
-        assert f'data-palette-option="{palette}"' in text
+    # Picker-only: one palette (Slate) per project; the five-palette
+    # picker lives in the template repos.
+    assert "data-palette-option" not in text
+    assert "data-palette=" not in text
     css = read("assets/css/app.css")
     assert "scrollbar-gutter: stable" in css
     assert "::-webkit-scrollbar" in css
@@ -70,9 +72,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.2.1"' in read("pyproject.toml")
-    assert "v0.2.1" in read("index.html")
-    assert "## 0.2.1" in read("CHANGELOG.md")
+    assert 'version = "0.2.2"' in read("pyproject.toml")
+    assert "v0.2.2" in read("index.html")
+    assert "## 0.2.2" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -94,7 +96,7 @@ def test_screenshots_manifest_matches_files():
             assert "Mobile" in shot["user_agent"]
 
 
-def test_palette_contrast_meets_wcag_aa():
+def test_slate_contrast_meets_wcag_aa():
     import re
 
     css = read("assets/css/app.css")
@@ -112,13 +114,13 @@ def test_palette_contrast_meets_wcag_aa():
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
     blocks = re.findall(
-        r'html\[data-palette="(\w+)"\]\[data-theme="(\w+)"\] \{([^}]+)\}', css)
-    assert len(blocks) == 10  # five palettes x light/dark
+        r'html\[data-theme="(\w+)"\] \{([^}]+)\}', css)
+    assert len(blocks) == 2  # Slate light + dark
     pairs = [("text", "bg"), ("text", "surface"), ("muted", "bg"),
              ("muted", "surface"), ("accent", "bg"), ("accent", "surface"),
              ("accent-text", "accent")]
-    for palette, theme, body in blocks:
+    for theme, body in blocks:
         tokens = dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-f]{6})", body))
         for fg, bg in pairs:
             value = ratio(tokens[f"--{fg}"], tokens[f"--{bg}"])
-            assert value >= 4.5, f"{palette}/{theme} {fg} on {bg}: {value:.2f}"
+            assert value >= 4.5, f"slate/{theme} {fg} on {bg}: {value:.2f}"

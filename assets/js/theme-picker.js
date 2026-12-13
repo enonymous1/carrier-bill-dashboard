@@ -1,13 +1,11 @@
-/* Theme picker: Light / Dark / Auto mode plus five color palettes.
+/* Theme picker: Light / Dark / Auto, Slate palette.
  *
- * The stored localStorage values are the MODE (light/dark/auto) and
- * the PALETTE name, never the resolved theme, so Auto keeps
- * following the OS. Missing or invalid stored values fall back to
- * the project defaults below (init_project.py --mode/--palette
- * rewrites them; a visitor's stored choice still wins). The inline
- * pre-paint script in each page's <head> applies the initial
- * mode/theme/palette before first paint; this file wires up the
- * dropdown and live OS changes.
+ * One palette per project by design; the five-palette picker lives
+ * in the template repos for previewing. The stored localStorage
+ * value is the MODE (light/dark/auto), never the resolved theme, so
+ * Auto keeps following the OS. The inline pre-paint script in each
+ * page's <head> applies the initial mode/theme before first paint;
+ * this file wires up the dropdown and live OS changes.
  *
  * The pure helpers are exported for Node tests when available.
  */
@@ -15,24 +13,14 @@
   "use strict";
 
   var DEFAULT_MODE = "auto";
-  var DEFAULT_PALETTE = "slate";
   var STORAGE_KEY = "carrier-bill-dashboard-theme-mode";
-  var PALETTE_STORAGE_KEY = "carrier-bill-dashboard-theme-palette";
   var MODES = ["light", "dark", "auto"];
-  var PALETTES = ["slate", "ocean", "forest", "ember", "plum"];
   var LABELS = { light: "Light", dark: "Dark", auto: "Auto" };
-  var PALETTE_LABELS = {
-    slate: "Slate", ocean: "Ocean", forest: "Forest",
-    ember: "Ember", plum: "Plum"
-  };
 
   function normalizeThemeMode(value) {
     return MODES.indexOf(value) !== -1 ? value : DEFAULT_MODE;
   }
 
-  function normalizePalette(value) {
-    return PALETTES.indexOf(value) !== -1 ? value : DEFAULT_PALETTE;
-  }
 
   function resolveThemeMode(mode, prefersDark) {
     var normalized = normalizeThemeMode(mode);
@@ -45,13 +33,9 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       DEFAULT_MODE: DEFAULT_MODE,
-      DEFAULT_PALETTE: DEFAULT_PALETTE,
       STORAGE_KEY: STORAGE_KEY,
-      PALETTE_STORAGE_KEY: PALETTE_STORAGE_KEY,
       MODES: MODES,
-      PALETTES: PALETTES,
       normalizeThemeMode: normalizeThemeMode,
-      normalizePalette: normalizePalette,
       resolveThemeMode: resolveThemeMode
     };
   }
@@ -75,59 +59,38 @@
       document.documentElement.getAttribute("data-theme-mode"));
   }
 
-  function currentPalette() {
-    return normalizePalette(
-      document.documentElement.getAttribute("data-palette"));
-  }
 
-  function applyTheme(mode, palette) {
+  function applyTheme(mode) {
     var normalized = normalizeThemeMode(mode);
-    var normalizedPalette = normalizePalette(palette);
     document.documentElement.setAttribute("data-theme-mode", normalized);
     document.documentElement.setAttribute(
       "data-theme", resolveThemeMode(normalized, media.matches));
-    document.documentElement.setAttribute("data-palette", normalizedPalette);
     document.querySelectorAll("[data-theme-picker]").forEach(function (picker) {
       var button = picker.querySelector("[data-theme-picker-button]");
       if (button) {
-        button.setAttribute(
-          "aria-label",
-          "Theme: " + LABELS[normalized] + ", " +
-            PALETTE_LABELS[normalizedPalette] + " palette");
+        button.setAttribute("aria-label", "Theme: " + LABELS[normalized]);
       }
       picker.querySelectorAll("[data-theme-option]").forEach(function (item) {
         item.setAttribute(
           "aria-checked",
           item.getAttribute("data-theme-option") === normalized ? "true" : "false");
       });
-      picker.querySelectorAll("[data-palette-option]").forEach(function (item) {
-        item.setAttribute(
-          "aria-checked",
-          item.getAttribute("data-palette-option") === normalizedPalette
-            ? "true" : "false");
-      });
     });
-    return { mode: normalized, palette: normalizedPalette };
+    return { mode: normalized };
   }
 
   function pickMode(mode) {
-    var applied = applyTheme(mode, currentPalette());
+    var applied = applyTheme(mode);
     try {
       window.localStorage.setItem(STORAGE_KEY, applied.mode);
     } catch (e) { /* storage unavailable: mode applies for this page only */ }
   }
 
-  function pickPalette(palette) {
-    var applied = applyTheme(currentMode(), palette);
-    try {
-      window.localStorage.setItem(PALETTE_STORAGE_KEY, applied.palette);
-    } catch (e) { /* storage unavailable: palette applies for this page only */ }
-  }
 
   // Auto follows the OS live; an explicit Light/Dark pick does not.
   function onMediaChange() {
     if (document.documentElement.getAttribute("data-theme-mode") === "auto") {
-      applyTheme("auto", currentPalette());
+      applyTheme("auto");
     }
   }
   if (typeof media.addEventListener === "function") {
@@ -143,7 +106,7 @@
       return;
     }
     var items = Array.prototype.slice.call(
-      menu.querySelectorAll("[data-theme-option], [data-palette-option]"));
+      menu.querySelectorAll("[data-theme-option]"));
 
     function isOpen() {
       return !menu.hidden;
@@ -187,14 +150,8 @@
 
     items.forEach(function (item, index) {
       item.addEventListener("click", function () {
-        if (item.hasAttribute("data-palette-option")) {
-          // Palette picks keep the menu open so palettes can be
-          // previewed one after another; Escape/outside-click closes.
-          pickPalette(item.getAttribute("data-palette-option"));
-        } else {
-          pickMode(item.getAttribute("data-theme-option"));
-          closeMenu(true);
-        }
+        pickMode(item.getAttribute("data-theme-option"));
+        closeMenu(true);
       });
       item.addEventListener("keydown", function (event) {
         var next = null;
@@ -228,7 +185,5 @@
     });
   });
 
-  applyTheme(
-    normalizeThemeMode(storedValue(STORAGE_KEY)),
-    normalizePalette(storedValue(PALETTE_STORAGE_KEY)));
+  applyTheme(normalizeThemeMode(storedValue(STORAGE_KEY)));
 })();
