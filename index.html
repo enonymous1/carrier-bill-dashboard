@@ -12,7 +12,7 @@
   <meta property="og:description" content="Drop in T-Mobile bill PDFs and get a verified charges, payments, lines, devices, and usage dashboard. Everything parses in your browser; nothing is uploaded.">
   <meta property="og:url" content="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.1.0">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.2.0">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored values are the MODE
@@ -117,14 +117,17 @@
       <h2 id="import-heading">Import bills</h2>
       <div id="drop-zone" class="drop-zone" tabindex="0" role="button"
            aria-label="Drop bill PDFs here, or activate to choose files">
-        <p><strong>Drop bill PDFs here</strong> or click to choose files.</p>
+        <p><strong>Drop bill PDFs or a backup JSON here</strong> or click to choose files.</p>
         <p class="muted">Summary and detailed bills, many at once. Duplicate files are
         detected by SHA-256 hash and skipped; a summary + detailed pair for the
         same month merges into one bill.</p>
-        <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+        <input id="file-input" type="file" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
       </div>
       <div class="toolbar">
         <button type="button" id="demo-button" class="button button-secondary">Load fictional demo data</button>
+        <button type="button" id="backup-button" class="button button-secondary">Download backup (all bills, private)</button>
+        <button type="button" id="restore-button" class="button button-secondary">Restore backup</button>
+        <input id="restore-input" type="file" accept="application/json,.json" hidden>
         <label class="check"><input type="checkbox" id="remember-toggle"> Remember parsed bills on this device</label>
         <label class="check"><input type="checkbox" id="mask-toggle" checked> Mask phone numbers</label>
         <button type="button" id="clear-button" class="button button-secondary" hidden>Clear all data</button>
@@ -176,6 +179,10 @@
       <div id="verification"></div>
 
       <h3>Export</h3>
+      <p class="muted">Range exports below cover the account and months on screen.
+      To move machines or add bills later, use <strong>Download backup</strong> above:
+      it contains every bill and restores by merging, never replacing. Redacted
+      exports are share-only and cannot be restored.</p>
       <div class="toolbar">
         <label class="check"><input type="checkbox" id="redact-toggle" checked> Redact phone/account numbers</label>
         <span id="export-buttons"></span>
@@ -204,11 +211,11 @@
   </main>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.1.0 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.2.0 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.1.0"></script>
-  <script type="module" src="assets/js/app.js?v=0.1.0"></script>
+  <script src="assets/js/theme-picker.js?v=0.2.0"></script>
+  <script type="module" src="assets/js/app.js?v=0.2.0"></script>
 </body>
 </html>

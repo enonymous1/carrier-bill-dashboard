@@ -70,6 +70,6 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.1.0"' in read("pyproject.toml")
-    assert "v0.1.0" in read("index.html")
-    assert "## 0.1.0" in read("CHANGELOG.md")
+    assert 'version = "0.2.0"' in read("pyproject.toml")
+    assert "v0.2.0" in read("index.html")
+    assert "## 0.2.0" in read("CHANGELOG.md")

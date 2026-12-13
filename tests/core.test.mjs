@@ -6,6 +6,7 @@ import { parseBill } from "../assets/js/core/parse.mjs";
 import { verifyBill, verifyHistory } from "../assets/js/core/verify.mjs";
 import { mergeBills, summarize, byLine, byDevice, paymentEvents, exportCsv, exportJson } from "../assets/js/core/metrics.mjs";
 import { demoBills } from "../assets/js/core/demo.mjs";
+import { exportBackup, parseBackup } from "../assets/js/core/backup.mjs";
 
 // Build a positioned-item page from [x, y, text] triples, splitting text
 // into word items the way a PDF text layer presents them.
@@ -164,4 +165,40 @@ test("demo dataset aggregates and exports stay fictional and redacted", () => {
     const fails = verifyBill(bill).filter((c) => c.status === "fail" && !c.id.startsWith("usage-"));
     assert.deepEqual(fails, [], `${bill.sortDate}: ${JSON.stringify(fails)}`);
   }
+});
+
+test("backup round-trip restores identical totals and merges", () => {
+  const bills = demoBills();
+  const text = exportBackup(bills, ["abc123"]);
+  const restored = parseBackup(text);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.bills.length, bills.length);
+  assert.ok(restored.hashes.includes("abc123"));
+  assert.equal(summarize(restored.bills).totalCurrentCents, summarize(bills).totalCurrentCents);
+  // Restoring over existing data merges, never duplicates.
+  const { bills: merged, conflicts } = mergeBills([...bills, ...restored.bills]);
+  assert.equal(merged.length, bills.length);
+  assert.equal(conflicts.length, 0);
+  // Verification results survive the round trip.
+  for (const bill of restored.bills) {
+    const fails = verifyBill(bill).filter((c) => c.status === "fail" && !c.id.startsWith("usage-"));
+    assert.deepEqual(fails, []);
+  }
+});
+
+test("redacted and invalid backups are refused with reasons", () => {
+  const redacted = exportJson(demoBills(), { redacted: true });
+  const refused = parseBackup(redacted);
+  assert.equal(refused.ok, false);
+  assert.match(refused.reason, /redacted share export/);
+  assert.equal(parseBackup("not json").ok, false);
+  assert.equal(parseBackup('{"format":"other","bills":[]}').ok, false);
+  assert.equal(parseBackup('{"format":"carrier-bill-dashboard-backup","version":99,"bills":[]}').ok, false);
+});
+
+test("legacy v0.1 unredacted JSON export restores as a backup", () => {
+  const legacy = exportJson(demoBills(), { redacted: false });
+  const restored = parseBackup(legacy);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.bills.length, 14);
 });

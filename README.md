@@ -43,9 +43,15 @@ Screenshots show fictional demo data only.
 - **Usage detail (detailed bills).** Talk/text/data appendix rows parsed
   per line: top contacts (masked by default), weekday/hour heatmap, and
   tie-outs against the printed totals.
-- **Exports.** CSV (bills, lines, charges, equipment, payments, usage) and
-  JSON, redacted by default. Optional on-device persistence of parsed
-  bills (never the PDFs) via IndexedDB, with clear-all.
+- **Exports and backup.** CSV (bills, lines, charges, equipment, payments,
+  usage) and JSON for the range on screen, redacted by default. Separately,
+  **Download backup** writes one versioned JSON with every bill (all
+  accounts, usage detail, file hashes); dropping it back in restores by
+  merging — never replacing — so backup + newer bills combine in any order
+  and re-imported PDFs still dedupe by hash. Backups are unredacted by
+  necessity; redacted share exports are refused on restore. Optional
+  on-device persistence of parsed bills (never the PDFs) via IndexedDB,
+  with clear-all.
 
 ## Honest limits
 

@@ -6,6 +6,7 @@ import {
   exportCsv, exportJson,
 } from "./core/metrics.mjs";
 import { demoBills } from "./core/demo.mjs";
+import { exportBackup, parseBackup } from "./core/backup.mjs";
 import { formatMoney, formatMonth, formatDate, monthKey } from "./core/money.mjs";
 import { maskPhone, maskAccount } from "./core/lines.mjs";
 
@@ -83,9 +84,12 @@ async function pdfToPages(buffer) {
 }
 
 async function importFiles(files) {
-  const pdfs = [...files].filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  const all = [...files];
+  const backups = all.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json");
+  for (const file of backups) await importBackupFile(file);
+  const pdfs = all.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
   if (!pdfs.length) {
-    logImport("warn", "No PDF files in that drop.");
+    if (!backups.length) logImport("warn", "No PDF or backup JSON files in that drop.");
     return;
   }
   if (state.demo) {
@@ -396,6 +400,54 @@ function downloadExport(kind) {
   URL.revokeObjectURL(url);
 }
 
+async function importBackupFile(file) {
+  try {
+    const result = parseBackup(await file.text());
+    if (!result.ok) {
+      logImport("bad", `<strong>${esc(file.name)}</strong> — ${esc(result.reason)}`);
+      return;
+    }
+    if (state.demo) {
+      state.bills = [];
+      state.hashes = new Set();
+      state.demo = false;
+      state.account = null;
+    }
+    const before = state.bills.length;
+    const { bills, conflicts } = mergeBills([...state.bills, ...result.bills]);
+    state.bills = bills;
+    for (const hash of result.hashes) state.hashes.add(hash);
+    logImport("ok",
+      `<strong>${esc(file.name)}</strong> — backup restored: ${result.bills.length} bill(s) in file, ` +
+      `${bills.length - before} new, ${result.bills.length - (bills.length - before)} already present/merged` +
+      `${result.exportedAt ? ` (exported ${esc(result.exportedAt.slice(0, 10))})` : ""}.` +
+      (result.errors.length ? ` Skipped: ${esc(result.errors.join("; "))}` : ""));
+    for (const conflict of conflicts) {
+      logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the existing bill was kept.`);
+    }
+    syncAccountSelect();
+    render();
+    maybePersist();
+  } catch (error) {
+    logImport("bad", `<strong>${esc(file.name)}</strong> — could not restore: ${esc(error.message)}`);
+  }
+}
+
+function downloadBackup() {
+  if (!state.bills.length) {
+    logImport("warn", "Nothing to back up yet — import bills or load the demo first.");
+    return;
+  }
+  const blob = new Blob([exportBackup(state.bills, [...state.hashes])], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `carrier-bill-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  logImport("ok", `Backup downloaded (${state.bills.length} bill(s), all accounts). It is unredacted — keep it private.`);
+}
+
 // Wiring
 const dropZone = $("drop-zone");
 const fileInput = $("file-input");
@@ -430,6 +482,12 @@ $("clear-button").addEventListener("click", async () => {
   render();
 });
 $("mask-toggle").addEventListener("change", render);
+$("backup-button").addEventListener("click", downloadBackup);
+$("restore-button").addEventListener("click", () => $("restore-input").click());
+$("restore-input").addEventListener("change", (event) => {
+  importFiles(event.target.files);
+  event.target.value = "";
+});
 $("remember-toggle").addEventListener("change", async (event) => {
   if (event.target.checked) maybePersist();
   else { try { await idbSet("bills", ""); } catch { /* ignore */ } }

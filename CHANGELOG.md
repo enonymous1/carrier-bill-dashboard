@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-12-13
+
+- Backup export + re-import: "Download backup" writes one versioned JSON
+  with every bill (all accounts, usage detail, SHA-256 hashes); dropping
+  it back in (or Restore backup) merges into existing data with the same
+  dedupe/merge/conflict rules as PDF import, never replacing. Redacted
+  share exports are refused on restore with an explanation; the v0.1
+  unredacted JSON export shape is accepted as a legacy backup.
+
 ## 0.1.0 — 2026-12-13
 
 - Initial release: client-side import of T-Mobile summary/detailed bill
