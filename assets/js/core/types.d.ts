@@ -219,3 +219,4 @@ export interface Check {
 export type ParseResult =
   | Bill
   | { ok: false; reason: string; warnings: string[] };
+

@@ -450,8 +450,8 @@ function render() {
     : `<p class="muted">No detailed-bill usage appendix in this range. Summary bills carry monthly
        GB/minutes/messages totals only; import detailed bills for per-event analysis.</p>`;
   renderHeatmap($("usage-heatmap"), usage.heat, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
-  renderHeatmap($("month-heatmap"), usage.monthHeat.map((m) => m.hours),
-    usage.monthHeat.map((m) => formatMonth(m.month)), 64);
+  renderHeatmap($("month-heatmap"), (usage.monthHeat ?? []).map((m) => m.hours),
+    (usage.monthHeat ?? []).map((m) => formatMonth(m.month)), 64);
   table($("contacts-table"),
     ["Contact", "Talk minutes", "Calls", "Messages"],
     usage.topContacts.map((c) => [esc(phoneLabel(c.who) === "Account" ? c.who : phoneLabel(c.who)),

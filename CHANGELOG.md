@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.10 — 2026-12-13
+
+- Cache-bust every core module import with the release version.
+  v0.3.9's app.js was versioned but its core imports were not, so
+  a browser holding cached v0.3.8 metrics crashed render (demo
+  and import appeared dead) against the new month heatmap.
+
 ## 0.3.9 — 2026-12-13
 
 - Bill-month x hour heatmap under the weekday heatmap: one row

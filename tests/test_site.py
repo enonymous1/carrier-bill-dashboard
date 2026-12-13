@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.3.9"' in read("pyproject.toml")
-    assert "v0.3.9" in read("index.html")
-    assert "## 0.3.9" in read("CHANGELOG.md")
+    assert 'version = "0.3.10"' in read("pyproject.toml")
+    assert "v0.3.10" in read("index.html")
+    assert "## 0.3.10" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -153,3 +153,21 @@ def test_section_nav_icons():
     text = read("index.html")
     assert text.count('class="nav-icon"') == 12
     assert "data-short" not in text
+
+
+def test_staged_module_imports_cache_busted(tmp_path):
+    # v0.3.9 live break: fresh app.js + cached core module crashed
+    # render. build_site must version every module import it ships.
+    import re
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_site
+    staged = build_site.build(ROOT, tmp_path / "_site")
+    version = re.search(r'version = "([0-9.]+)"', read("pyproject.toml")).group(1)
+    checked = 0
+    for rel in staged:
+        if rel.suffix in (".js", ".mjs"):
+            for spec in re.findall(r'from "([^"]+)"', (tmp_path / "_site" / rel).read_text()):
+                assert spec.endswith(f"?v={version}"), f"{rel}: unversioned import {spec}"
+                checked += 1
+    assert checked >= 10

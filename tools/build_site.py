@@ -13,6 +13,7 @@ Usage (single line, PowerShell-safe):
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -50,6 +51,20 @@ def build(root: Path, output: Path) -> list[Path]:
             for path in sorted((output / name).rglob("*"))
             if path.is_file()
         )
+    # Cache-bust module imports in the staged copy: a browser holding
+    # a cached core module against a fresh app.js crashed render on
+    # the live site (v0.3.9). Source stays clean for tsc/node; only
+    # the shipped files carry ?v=<release>.
+    version_match = re.search(r'version = "([0-9.]+)"',
+                              (root / "pyproject.toml").read_text())
+    if version_match:
+        version = version_match.group(1)
+        for rel in staged:
+            if rel.suffix in (".js", ".mjs"):
+                staged_path = output / rel
+                text = staged_path.read_text()
+                text = re.sub(r'(from "[^"]+\.mjs)"', rf'\1?v={version}"', text)
+                staged_path.write_text(text)
     return staged
 
 
