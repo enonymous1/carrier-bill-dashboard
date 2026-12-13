@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 — 2026-12-13
+
+- Versioned parser registry: parsers/tmobile-period.mjs
+  (tmobile-period-v1, sampled 2021-2022) and
+  parsers/tmobile-issue.mjs (tmobile-issue-v1, sampled
+  2023-2025) over shared tmobile-shared.mjs section parsers.
+  Dispatch on layout markers, never dates; unknown layouts are
+  rejected; bills record parserId. Behavior unchanged.
+
 ## 0.4.0 — 2026-12-13
 
 - Sortable table headers (numeric/date aware, aria-sort) on

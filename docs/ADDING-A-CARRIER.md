@@ -51,13 +51,19 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
    categories). Lines, equipment installments, savings, usage
    summary/detail, last-bill reference, AutoPay: fill what's
    printed, leave null what isn't. Never synthesize.
-3. **New parser module**, e.g. `assets/js/core/parse-verizon.mjs`,
-   exporting the same contract: `parseBill(pages, source)` →
-   `Bill` or `{ok:false, reason, warnings}`. Reuse `lines.mjs`
-   positional reconstruction and `money.mjs`; do not fork them.
-4. **Carrier detection** at import: sniff a stable marker (carrier
-   name/header shape) and route. Ambiguous → reject with a reason,
-   don't try parsers until one "works".
+3. **New parser module** under `assets/js/core/parsers/`, e.g.
+   `verizon-<era>.mjs`, exporting a `BillParser` object
+   (`{id, carrier, era, sampledRange, detect, parse}`) whose
+   `parse` returns a `Bill` or `{ok:false, reason, warnings}`.
+   Reuse `lines.mjs` positional reconstruction and `money.mjs`;
+   do not fork them. Shared section parsing for one carrier goes
+   in a `<carrier>-shared.mjs` its era modules call.
+4. **Register it** in `parsers/registry.mjs` (most specific
+   detectors first). Detection sniffs stable layout markers
+   (carrier name/header shape), never dates. No match → rejection
+   with a reason; never try parsers until one "works". Bump the
+   parser id version when its behavior changes materially; bills
+   record `parserId`.
 5. **Verification checks** for the new carrier's printed totals.
    Every total the bill prints should have a tie-out; that's what
    makes the dashboard trustworthy and future layout changes

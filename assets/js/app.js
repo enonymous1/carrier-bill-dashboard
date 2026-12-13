@@ -1,4 +1,4 @@
-import { parseBill } from "./core/parse.mjs";
+import { parseBill } from "./core/parsers/registry.mjs";
 import { verifyBill, verifyHistory } from "./core/verify.mjs";
 import {
   mergeBills, groupByAccount, filterRange, summarize, byLine, byDevice,

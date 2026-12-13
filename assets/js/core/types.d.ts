@@ -130,6 +130,7 @@ export interface Bill {
   ok: boolean;
   kind: BillKind;
   era: BillEra | null;
+  parserId?: string;
   account: string | null;
   periodStart: string | null;
   periodEnd: string | null;
@@ -220,3 +221,14 @@ export type ParseResult =
   | Bill
   | { ok: false; reason: string; warnings: string[] };
 
+
+/** A versioned carrier/era parser registered in parsers/registry.mjs. */
+export interface BillParser {
+  id: string;
+  carrier: string;
+  era: string;
+  /** Date range actually sampled/verified; metadata, not dispatch. */
+  sampledRange: string;
+  detect: (pages: PdfPage[]) => boolean;
+  parse: (pages: PdfPage[], source?: BillSource) => ParseResult;
+}

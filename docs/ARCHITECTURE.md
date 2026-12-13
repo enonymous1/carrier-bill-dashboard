@@ -56,7 +56,9 @@ watchdog reports a wedged parser instead of hanging.
 | --- | --- |
 | `money.mjs` | Integer-cent money parse/format, date helpers |
 | `lines.mjs` | Positional line reconstruction within x-ranges; phone/account masking |
-| `parse.mjs` | Era detection and all section parsers; returns a `Bill` or a rejection `{ok:false, reason, warnings}` |
+| `parsers/registry.mjs` | Versioned parser registry: dispatch by layout markers, reject unknown layouts |
+| `parsers/tmobile-period.mjs` / `tmobile-issue.mjs` | Era modules: id, carrier, sampled range, detect + parse |
+| `parsers/tmobile-shared.mjs` | Shared T-Mobile section parsers both eras use; returns a `Bill` or a rejection `{ok:false, reason, warnings}` |
 | `verify.mjs` | `verifyBill` per-bill tie-outs; `verifyHistory` cross-bill findings |
 | `metrics.mjs` | Merge/dedupe, account grouping, range filter, every aggregate, CSV/JSON export |
 | `backup.mjs` | Versioned full-backup export/parse (restore merges, never replaces) |
@@ -87,8 +89,10 @@ large numerals split into separate text items. So parsing is
 **Eras.** T-Mobile has (at least) two layout eras in the wild:
 2021–22 (header shows a bill *period*) and 2024–25 (header shows
 *bill issue date*, regular charges billed in advance). Era is
-detected from the header, and era-specific rules stay explicit in
-`parse.mjs`. Dec 2023 / Jan–Feb 2024 samples parse under the
+detected from the header, and era-specific rules stay explicit in the era
+modules under `parsers/`, shared section parsing in
+`tmobile-shared.mjs`. Dispatch is on layout markers, never
+dates; each bill records its `parserId`. Dec 2023 / Jan–Feb 2024 samples parse under the
 issue-date logic. Anything outside sampled eras is unverified and
 should warn rather than guess.
 

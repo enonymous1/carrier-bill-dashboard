@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseMoney, formatMoney, parseBillDate } from "../assets/js/core/money.mjs";
 import { linesInColumn } from "../assets/js/core/lines.mjs";
-import { parseBill } from "../assets/js/core/parse.mjs";
+import { parseBill, detectParser, PARSERS } from "../assets/js/core/parsers/registry.mjs";
 import { verifyBill, verifyHistory } from "../assets/js/core/verify.mjs";
 import { mergeBills, summarize, byLine, byDevice, paymentEvents, paidBy, exportCsv, exportJson } from "../assets/js/core/metrics.mjs";
 import { demoBills } from "../assets/js/core/demo.mjs";
@@ -290,4 +290,14 @@ test("final-installment promo line nets into device, third-party split ties", ()
   };
   const check = verifyBill(synthetic).find((c) => c.id === "third-party");
   assert.equal(check.status, "pass");
+});
+
+test("parser registry dispatches by layout era, rejects unknown", () => {
+  assert.deepEqual(PARSERS.map((p) => p.id), ["tmobile-period-v1", "tmobile-issue-v1"]);
+  const bill = parseBill(fictionalBillPages(), { fileName: "fictional.pdf" });
+  assert.equal(bill.parserId, "tmobile-issue-v1");
+  assert.equal(detectParser(fictionalBillPages()).id, "tmobile-issue-v1");
+  const rejected = parseBill([page([[18, 72, "Quarterly report"]])], {});
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.reason, /no registered parser/);
 });

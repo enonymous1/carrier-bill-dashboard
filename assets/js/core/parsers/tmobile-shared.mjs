@@ -1,15 +1,17 @@
-// T-Mobile bill parser. Two layout eras are recognized from the sample set:
-//   era "period"  (2021-2022): header shows a bill period, regular charges
-//                 are for the period starting at period end.
-//   era "issue"   (2024-2025): header shows a bill issue date, regular
-//                 charges are charged in advance for the next period, a
-//                 Wearable line type exists, equipment can net negative.
-// Unknown layouts parse best-effort and say so in `warnings`; nothing here
-// invents a number it did not read. Every field that matters keeps the
-// page it came from.
+// Shared T-Mobile section parsers. Era modules (tmobile-period.mjs,
+// tmobile-issue.mjs) own detection + metadata and call
+// parseTmobileBill; everything layout-shaped that both eras share
+// lives here so a quirk fix lands once. Era semantics:
+//   "period" (sampled 2021-2022): header shows a bill period,
+//            regular charges are for the period starting at period end.
+//   "issue"  (sampled 2023-2025): header shows a bill issue date,
+//            regular charges are charged in advance, Wearable line
+//            type exists, equipment can net negative.
+// Nothing here invents a number it did not read. Every field that
+// matters keeps the page it came from.
 
-import { findMoney, parseMoney, parseBillDate, parseShortDate, addMonths } from "./money.mjs";
-import { linesInColumn, pageText, normalizePhone, PHONE_RE } from "./lines.mjs";
+import { findMoney, parseMoney, parseBillDate, parseShortDate, addMonths } from "../money.mjs";
+import { linesInColumn, pageText, normalizePhone, PHONE_RE } from "../lines.mjs";
 
 const RAIL_X = 420; // right rail (YOU SAVED / YOU USED) starts here
 const APPENDIX_SPLIT_X = 306; // usage appendix is two equal columns
@@ -58,7 +60,7 @@ function trailingAmount(text) {
   return { cents: last.cents, label: text.slice(0, last.index).trim() };
 }
 
-/** @param {import("./types").PdfPage[]} pages @returns {import("./types").BillKind | null} */
+/** @param {import("../types").PdfPage[]} pages @returns {import("../types").BillKind | null} */
 export function detectKind(pages) {
   const all = pages.map(pageText).join("\n");
   if (!/T-Mobile/.test(all) || !/TOTAL DUE/.test(all)) return null;
@@ -75,7 +77,7 @@ function frontPageCount(pages) {
 
 function parseHeader(pages, warnings) {
   const lines = linesInColumn(pages[0], 1, 360, 612);
-  /** @type {{ era: import("./types").BillEra | null, account: string | null, periodStart: string | null, periodEnd: string | null, issueDate: string | null, pageCount: number | null }} */
+  /** @type {{ era: import("../types").BillEra | null, account: string | null, periodStart: string | null, periodEnd: string | null, issueDate: string | null, pageCount: number | null }} */
   const header = { era: null, account: null, periodStart: null, periodEnd: null, issueDate: null, pageCount: null };
   for (const line of lines) {
     const range = line.text.match(/([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}) - ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
@@ -244,7 +246,7 @@ function parseDetailedCharges(mainLines, bill) {
 
   /** @type {string | null} */
   let section = null;
-  /** @type {import("./types").Category | null} */
+  /** @type {import("../types").Category | null} */
   let category = null;
   /** @type {any} */
   let lastItem = null;
@@ -570,17 +572,36 @@ function resolveUsageDates(bill) {
   }
 }
 
-/** @param {import("./types").PdfPage[]} pages @param {import("./types").BillSource} [source] @returns {import("./types").ParseResult} */
-export function parseBill(pages, source = {}) {
+/**
+ * Which T-Mobile era does this document's header declare?
+ * Dispatch is on layout markers, never on dates: a Dec 2023 bill
+ * parses under issue-era logic, and reissued bills keep their era.
+ * @param {import("../types").PdfPage[]} pages
+ * @returns {import("../types").BillEra | null}
+ */
+export function detectTmobileEra(pages) {
+  if (!detectKind(pages)) return null;
+  const warnings = [];
+  return parseHeader(pages, warnings).era;
+}
+
+/**
+ * @param {import("../types").PdfPage[]} pages
+ * @param {import("../types").BillSource} [source]
+ * @param {string} [parserId] registry id recorded on the bill
+ * @returns {import("../types").ParseResult}
+ */
+export function parseTmobileBill(pages, source = {}, parserId = "tmobile-unknown") {
   const warnings = [];
   const kind = detectKind(pages);
   if (!kind) return { ok: false, reason: "Not recognized as a T-Mobile bill (no TOTAL DUE anchor).", warnings };
   const header = parseHeader(pages, warnings);
-  /** @type {any} Mutable builder; shape is import("./types").Bill when returned. */
+  /** @type {any} Mutable builder; shape is import("../types").Bill when returned. */
   const bill = {
     ok: true,
     kind,
     era: header.era,
+    parserId,
     account: header.account,
     periodStart: header.periodStart,
     periodEnd: header.periodEnd,
