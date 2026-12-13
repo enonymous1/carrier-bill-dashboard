@@ -185,10 +185,15 @@ async function importFiles(files) {
         const fails = checks.filter((c) => c.status === "fail").length;
         const warns = checks.filter((c) => c.status === "warn").length;
         const mergedNote = bills.length === before ? " Merged with the existing bill for that month." : "";
+        // Sidebar log stays slim: check detail lives in the
+        // Verification section; link there only when something
+        // needs attention.
+        const checkNote = fails || warns
+          ? ` <a href="#verification">${fails ? `${fails} check(s) failed` : `${warns} warning(s)`} — view verification</a>.`
+          : "";
         logImport(fails ? "warn" : "ok",
           `<strong>${esc(file.name)}</strong> — ${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} bill, ` +
-          `total due ${money(bill.totalDueCents)}, ${checks.length - fails - warns}/${checks.length} checks pass` +
-          `${fails ? `, ${fails} fail` : ""}${warns ? `, ${warns} warn` : ""}.${mergedNote}` +
+          `total due ${money(bill.totalDueCents)}.${mergedNote}${checkNote}` +
           (bill.warnings.length ? ` ${esc(bill.warnings.join(" "))}` : ""));
         for (const conflict of conflicts) {
           logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the first import was kept.`);

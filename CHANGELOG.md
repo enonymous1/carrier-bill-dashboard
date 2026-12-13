@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 — 2026-12-13
+
+- Sidebar import log slimmed: no per-bill check pass/fail counts
+  (detail lives in the Verification section). Entries show file,
+  month, kind, total due; a "view verification" link appears only
+  when checks fail or warn.
+
 ## 0.3.2 — 2026-12-13
 
 - Parser: "ONE-TIME CHARGES <period range> $x" heading (Aug 2024
