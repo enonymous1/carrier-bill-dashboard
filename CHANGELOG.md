@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.12 — 2026-12-13
+
+- Maintainer docs: docs/ARCHITECTURE.md (import flow, module
+  map, parsing approach, data model, verification, privacy,
+  release checklist) and docs/ADDING-A-CARRIER.md (layout-change
+  triage, new-carrier playbook, T-Mobile quirk catalog).
+
 ## 0.3.11 — 2026-12-13
 
 - Top contacts are expandable: per-line breakdown, in/out split,

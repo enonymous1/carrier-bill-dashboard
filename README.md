@@ -95,8 +95,10 @@ Core logic lives in dependency-free ES modules under `assets/js/core/`
 the thin UI shell. The core is type-checked via JSDoc against
 `assets/js/core/types.d.ts` (`tsc --checkJs`, strict null checks, no
 emit) so the site stays zero-build vanilla JS while field-name typos
-across parse/verify/metrics/backup fail CI. See `docs/workflows.md`
-for the GitHub Actions setup.
+across parse/verify/metrics/backup fail CI. See `docs/ARCHITECTURE.md` for how it works,
+`docs/ADDING-A-CARRIER.md` for extending to another carrier or
+surviving a layout change, and `docs/workflows.md` for the
+GitHub Actions setup.
 
 ## License
 
