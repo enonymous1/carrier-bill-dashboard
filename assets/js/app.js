@@ -2,7 +2,7 @@ import { parseBill } from "./core/parse.mjs";
 import { verifyBill, verifyHistory } from "./core/verify.mjs";
 import {
   mergeBills, groupByAccount, filterRange, summarize, byLine, byDevice,
-  byService, paymentEvents, usageAggregates, knownFutureChanges,
+  byService, paymentEvents, paidBy, usageAggregates, knownFutureChanges,
   exportCsv, exportJson,
 } from "./core/metrics.mjs";
 import { demoBills } from "./core/demo.mjs";
@@ -428,6 +428,21 @@ function render() {
     ["Date", "Kind", "Amount", "Detail"],
     events.map((e) => [esc(formatDate(e.date)), esc(e.kind), money(e.cents), esc(e.detail)]));
 
+  const paidByData = paidBy(bills);
+  table($("paidby-table"),
+    ["Invoice", "Total due", "Paid", "Paid date", "Credits/adjustments", "Balance carried", "Method", "Status"],
+    paidByData.rows.map((r) => [esc(formatMonth(r.month)), money(r.totalDueCents),
+      r.paidCents == null ? "—" : money(r.paidCents),
+      r.paidDate ? esc(formatDate(r.paidDate)) : "—",
+      r.creditsCents == null ? "—" : money(r.creditsCents),
+      r.balanceForwardCents == null ? "—" : money(r.balanceForwardCents),
+      esc(r.method ?? "—"), esc(r.status)]),
+    ["Total in range", "", money(paidByData.totalPaidCents), "",
+     money(paidByData.totalCreditsCents), "", "", ""]);
+  table($("method-table"),
+    ["Payment method", "Payments", "Total paid"],
+    paidByData.methodTotals.map((m) => [esc(m.method), String(m.payments), money(m.totalCents)]));
+
   const usage = usageAggregates(bills);
   $("usage-summary").innerHTML = usage.rowCount
     ? `<p>${usage.rowCount.toLocaleString()} appendix rows parsed (${usage.talkRows.toLocaleString()} talk,
@@ -461,8 +476,8 @@ function render() {
         `</details>`;
     }).join("");
 
-  $("export-buttons").innerHTML = ["bills", "lines", "charges", "equipment", "payments", "usage", "json"]
-    .map((kind) => `<button type="button" class="button button-secondary" data-export="${kind}">${kind === "json" ? "JSON" : `${kind[0].toUpperCase()}${kind.slice(1)} CSV`}</button>`)
+  $("export-buttons").innerHTML = ["bills", "lines", "charges", "equipment", "payments", "paidby", "usage", "json"]
+    .map((kind) => `<button type="button" class="button button-secondary" data-export="${kind}">${kind === "json" ? "JSON" : `${kind === "paidby" ? "Paid by" : kind[0].toUpperCase() + kind.slice(1)} CSV`}</button>`)
     .join(" ");
   for (const button of document.querySelectorAll("[data-export]")) {
     button.addEventListener("click", () => downloadExport(button.dataset.export));

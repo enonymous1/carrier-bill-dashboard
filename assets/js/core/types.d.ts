@@ -170,6 +170,7 @@ export interface Bill {
     amountCents: number | null;
     paidCents: number | null;
     paidDate: string | null;
+    creditsCents?: number | null;
   } | null;
   regularCharges: {
     category: Category;

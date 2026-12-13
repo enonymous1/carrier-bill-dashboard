@@ -132,14 +132,22 @@ function parsePageOne(pages, bill) {
   }
 
   const paid = text.match(/Thanks for paying your last bill of (-?\$[0-9,]+\.[0-9]{2})/);
-  if (paid) {
-    const after = text.slice(paid.index ?? 0, (paid.index ?? 0) + 220);
-    const paidOn = after.match(/\bon ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
-    bill.lastBill = { amountCents: parseMoney(paid[1]), paidCents: parseMoney(paid[1]), paidDate: paidOn ? parseBillDate(paidOn[1]) : null };
-  }
   const lastWas = text.match(/Your last bill was (-?\$[0-9,]+\.[0-9]{2})/);
-  if (lastWas && !bill.lastBill) {
-    bill.lastBill = { amountCents: parseMoney(lastWas[1]), paidCents: null, paidDate: null };
+  const youPaid = text.match(/You paid (-?\$[0-9,]+\.[0-9]{2}) on ([A-Z][a-z]{2} [0-9]{1,2})/);
+  const credits = text.match(/credits\/adjustments totaling (-?\$[0-9,]+\.[0-9]{2})/);
+  if (paid || lastWas) {
+    // "Thanks for paying your last bill of $140" is the amount PAID,
+    // which differs from the last bill total when credits applied
+    // (Feb 2024: last bill $190, paid $140, $100 credits, -$50
+    // balance forward). Keep both, plus credits, so the chain ties.
+    const after = paid ? text.slice(paid.index ?? 0, (paid.index ?? 0) + 220) : "";
+    const paidOn = after.match(/\bon ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
+    bill.lastBill = {
+      amountCents: lastWas ? parseMoney(lastWas[1]) : parseMoney(paid[1]),
+      paidCents: paid ? parseMoney(paid[1]) : (youPaid ? parseMoney(youPaid[1]) : null),
+      paidDate: paidOn ? parseBillDate(paidOn[1]) : null,
+      creditsCents: credits ? parseMoney(credits[1]) : null,
+    };
   }
   const unpaid = text.match(/unpaid balance of (-?\$[0-9,]+\.[0-9]{2})/);
   if (unpaid) bill.pastDueCents = parseMoney(unpaid[1]);

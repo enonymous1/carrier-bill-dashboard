@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.6 — 2026-12-13
+
+- Paid by section: per-invoice total due / paid amount + date /
+  credits-adjustments / balance carried / method / status, plus
+  totals by payment method over the selected range and a Paid by
+  CSV export. Method attributed only when the payment matches the
+  bill's scheduled AutoPay date or amount; otherwise "Not stated
+  on bill". Credits are never counted as payments.
+- Parser: "thanks for paying your last bill of $x" is the amount
+  paid, not the last bill total. Both amounts plus
+  credits/adjustments are now captured (Feb 2024: last bill $190,
+  paid $140, $100 credits, -$50 forward), so the cross-bill chain
+  ties instead of warning.
+
 ## 0.3.5 — 2026-12-13
 
 - Cross-bill last-bill warning now shows both amounts and the

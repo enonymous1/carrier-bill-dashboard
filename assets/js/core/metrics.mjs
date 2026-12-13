@@ -1,7 +1,7 @@
 // Merging, dedupe, range filtering, and every aggregate the dashboard
 // shows. Pure functions over parsed bills; the UI renders, this computes.
 
-import { sumCents, monthKey, addMonths } from "./money.mjs";
+import { sumCents, monthKey, addMonths, monthDiff } from "./money.mjs";
 import { maskPhone, maskAccount } from "./lines.mjs";
 
 /** @param {import("./types").Bill[]} bills @returns {{ bills: import("./types").Bill[], conflicts: { key: string, kept: import("./types").Bill, rejected: import("./types").Bill }[] }} */
@@ -196,6 +196,62 @@ export function paymentEvents(bills) {
   return events.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+/**
+ * Paid-by breakdown: one row per invoice, payment facts taken from the
+ * NEXT bill's last-bill reference (paid amount/date, credits), method
+ * attributed only when the payment matches this bill's scheduled
+ * AutoPay date or amount. Bills state the scheduled method, not the
+ * method a past payment used, so anything else is "Not stated".
+ * @param {import("./types").Bill[]} bills
+ */
+export function paidBy(bills) {
+  const sorted = [...bills].sort((a, b) => (a.sortDate < b.sortDate ? -1 : 1));
+  const rows = sorted.map((bill, i) => {
+    const next = sorted[i + 1];
+    const consecutive = next && monthDiff(monthKey(bill.sortDate), monthKey(next.sortDate)) === 1;
+    const ref = consecutive ? next.lastBill : null;
+    const paidCents = ref?.paidCents ?? null;
+    const creditsCents = ref?.creditsCents ?? null;
+    const applied = (paidCents ?? 0) + (creditsCents ?? 0);
+    let method = null;
+    if (paidCents != null && bill.autopay?.state === "scheduled"
+        && (ref.paidDate === bill.autopay.date || paidCents === bill.totalDueCents)) {
+      method = `AutoPay ${bill.autopay.method ?? ""} ••••${bill.autopay.last4 ?? ""}`.trim();
+    }
+    let status;
+    if (!next) status = "Latest bill — payment not yet referenced";
+    else if (!consecutive) status = "Next bill missing — payment unknown";
+    else if (paidCents == null && creditsCents == null) status = "No payment referenced";
+    else if (applied > (bill.totalDueCents ?? 0)) status = "Settled — credit carried forward";
+    else if (applied === bill.totalDueCents) status = creditsCents ? "Settled — paid + credits" : "Paid in full";
+    else status = "Partial — remainder carried forward";
+    return {
+      month: monthKey(bill.sortDate),
+      totalDueCents: bill.totalDueCents,
+      paidCents,
+      paidDate: ref?.paidDate ?? null,
+      creditsCents,
+      balanceForwardCents: consecutive ? next.balanceForwardCents : null,
+      method: paidCents == null ? null : (method ?? "Not stated on bill"),
+      status,
+    };
+  });
+  const byMethod = new Map();
+  for (const row of rows) {
+    if (row.paidCents == null) continue;
+    const entry = byMethod.get(row.method) ?? { method: row.method, payments: 0, totalCents: 0 };
+    entry.payments += 1;
+    entry.totalCents += row.paidCents;
+    byMethod.set(row.method, entry);
+  }
+  return {
+    rows,
+    methodTotals: [...byMethod.values()].sort((a, b) => b.totalCents - a.totalCents),
+    totalPaidCents: rows.reduce((a, r) => a + (r.paidCents ?? 0), 0),
+    totalCreditsCents: rows.reduce((a, r) => a + (r.creditsCents ?? 0), 0),
+  };
+}
+
 /** @param {import("./types").Bill[]} bills */
 export function usageAggregates(bills) {
   const rows = bills.flatMap((b) => b.usageDetail ?? []);
@@ -298,6 +354,13 @@ export function exportCsv(bills, kind, { redacted = true } = {}) {
   if (kind === "payments") {
     return toCsv(["kind", "date", "cents", "detail"],
       paymentEvents(bills).map((e) => [e.kind, e.date, e.cents, e.detail]));
+  }
+  if (kind === "paidby") {
+    return toCsv(
+      ["bill_month", "total_due_cents", "paid_cents", "paid_date", "credits_cents", "balance_forward_cents", "method", "status"],
+      paidBy(bills).rows.map((r) => [r.month, r.totalDueCents, r.paidCents ?? "", r.paidDate ?? "",
+        r.creditsCents ?? "", r.balanceForwardCents ?? "",
+        redacted && r.method ? r.method.replace(/•+\d+/, "••••") : r.method ?? "", r.status]));
   }
   if (kind === "usage") {
     return toCsv(

@@ -4,7 +4,7 @@ import { parseMoney, formatMoney, parseBillDate } from "../assets/js/core/money.
 import { linesInColumn } from "../assets/js/core/lines.mjs";
 import { parseBill } from "../assets/js/core/parse.mjs";
 import { verifyBill, verifyHistory } from "../assets/js/core/verify.mjs";
-import { mergeBills, summarize, byLine, byDevice, paymentEvents, exportCsv, exportJson } from "../assets/js/core/metrics.mjs";
+import { mergeBills, summarize, byLine, byDevice, paymentEvents, paidBy, exportCsv, exportJson } from "../assets/js/core/metrics.mjs";
 import { demoBills } from "../assets/js/core/demo.mjs";
 import { exportBackup, parseBackup } from "../assets/js/core/backup.mjs";
 
@@ -218,4 +218,24 @@ test("one-time heading with date range switches category (Aug 2024 shape)", () =
   assert.equal(sum("services"), 0);
   assert.equal(sum("oneTime"), 95);
   assert.equal(bill.sectionTotals["ONE-TIME CHARGES"].cents, 95);
+});
+
+test("paidBy attributes method only on AutoPay match, credits separate", () => {
+  const bills = demoBills();
+  const { rows, methodTotals, totalPaidCents } = paidBy(bills);
+  assert.equal(rows.length, bills.length);
+  assert.ok(totalPaidCents > 0);
+  assert.ok(methodTotals.length >= 1);
+  // Feb-2024 shape: paid less than total, credits cover the rest.
+  const jan = { sortDate: "2024-01-30", totalDueCents: 19000, balanceForwardCents: 0,
+    autopay: { state: "scheduled", date: "2024-02-19", method: "Visa", last4: "0000" },
+    lastBill: null };
+  const feb = { sortDate: "2024-02-29", totalDueCents: 14000, balanceForwardCents: -5000,
+    autopay: { state: "scheduled", date: "2024-03-21", method: "Visa", last4: "0000" },
+    lastBill: { amountCents: 19000, paidCents: 14000, paidDate: "2024-02-19", creditsCents: 10000 } };
+  const shaped = paidBy([jan, feb]);
+  assert.equal(shaped.rows[0].status, "Settled — credit carried forward");
+  assert.equal(shaped.rows[0].method, "AutoPay Visa ••••0000");
+  assert.equal(shaped.totalCreditsCents, 10000);
+  assert.equal(shaped.rows[1].status, "Latest bill — payment not yet referenced");
 });

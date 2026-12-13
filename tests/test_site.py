@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.3.5"' in read("pyproject.toml")
-    assert "v0.3.5" in read("index.html")
-    assert "## 0.3.5" in read("CHANGELOG.md")
+    assert 'version = "0.3.6"' in read("pyproject.toml")
+    assert "v0.3.6" in read("index.html")
+    assert "## 0.3.6" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -151,5 +151,5 @@ def test_shell_layout():
 
 def test_section_nav_icons():
     text = read("index.html")
-    assert text.count('class="nav-icon"') == 11
+    assert text.count('class="nav-icon"') == 12
     assert "data-short" not in text
