@@ -255,9 +255,14 @@ export function paidBy(bills) {
 
 /** @param {import("./types").Bill[]} bills */
 export function usageAggregates(bills) {
-  const rows = bills.flatMap((b) => b.usageDetail ?? []);
+  const rows = bills.flatMap((b) => (b.usageDetail ?? []).map((r) => ({ ...r, billMonth: monthKey(b.sortDate) ?? "" })));
   const contacts = new Map();
   const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
+  const monthHeat = [...bills]
+    .sort((a, b) => ((a.sortDate ?? "") < (b.sortDate ?? "") ? -1 : 1))
+    .filter((b) => (b.usageDetail ?? []).length)
+    .map((b) => ({ month: monthKey(b.sortDate) ?? "", hours: Array(24).fill(0) }));
+  const monthHeatByMonth = new Map(monthHeat.map((m) => [m.month, m.hours]));
   const dataByDay = new Map();
   for (const row of rows) {
     if (row.section === "TALK" || row.section === "TEXT") {
@@ -274,6 +279,8 @@ export function usageAggregates(bills) {
           let hour = Number(tm[1]) % 12;
           if (tm[2] === "PM") hour += 12;
           heat[weekday][hour] += 1;
+          const mh = monthHeatByMonth.get(row.billMonth);
+          if (mh) mh[hour] += 1;
         }
       }
     }
@@ -289,6 +296,7 @@ export function usageAggregates(bills) {
     topContacts: [...contacts.values()]
       .sort((a, b) => (b.talkMinutes + b.messages) - (a.talkMinutes + a.messages)).slice(0, 15),
     heat,
+    monthHeat,
     dataByDay: [...dataByDay.entries()].sort().map(([date, mb]) => ({ date, mb: Math.round(mb * 10) / 10 })),
   };
 }

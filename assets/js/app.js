@@ -340,24 +340,23 @@ function renderTrend(bills) {
     .join("") + `<span>● total due when it differs from current charges</span>`;
 }
 
-function renderHeatmap(heat) {
+function renderHeatmap(el, heat, labels, labelWidth = 40) {
   const max = Math.max(...heat.flat(), 1);
   const cell = 17;
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  let svg = `<svg width="${24 * cell + 44}" height="${7 * cell + 24}" viewBox="0 0 ${24 * cell + 44} ${7 * cell + 24}" role="presentation">`;
-  for (let d = 0; d < 7; d++) {
-    svg += `<text x="0" y="${d * cell + 13}" font-size="10" fill="var(--muted)">${days[d]}</text>`;
+  let svg = `<svg width="${24 * cell + labelWidth + 4}" height="${heat.length * cell + 24}" viewBox="0 0 ${24 * cell + labelWidth + 4} ${heat.length * cell + 24}" role="presentation">`;
+  for (let d = 0; d < heat.length; d++) {
+    svg += `<text x="0" y="${d * cell + 13}" font-size="10" fill="var(--muted)">${esc(labels[d])}</text>`;
     for (let h = 0; h < 24; h++) {
       const v = heat[d][h];
       const opacity = v ? 0.15 + 0.85 * (v / max) : 0.04;
-      svg += `<rect x="${40 + h * cell}" y="${d * cell + 2}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="var(--accent)" opacity="${opacity}"><title>${days[d]} ${h}:00 — ${v} calls/messages</title></rect>`;
+      svg += `<rect x="${labelWidth + h * cell}" y="${d * cell + 2}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="var(--accent)" opacity="${opacity}"><title>${esc(labels[d])} ${h}:00 — ${v} calls/messages</title></rect>`;
     }
   }
   for (let h = 0; h < 24; h += 3) {
-    svg += `<text x="${40 + h * cell}" y="${7 * cell + 16}" font-size="10" fill="var(--muted)">${h}</text>`;
+    svg += `<text x="${labelWidth + h * cell}" y="${heat.length * cell + 16}" font-size="10" fill="var(--muted)">${h}</text>`;
   }
   svg += "</svg>";
-  $("usage-heatmap").innerHTML = svg;
+  el.innerHTML = svg;
 }
 
 function render() {
@@ -450,7 +449,9 @@ function render() {
        Heatmap shows calls + messages by weekday and hour (bill-local times as printed).</p>`
     : `<p class="muted">No detailed-bill usage appendix in this range. Summary bills carry monthly
        GB/minutes/messages totals only; import detailed bills for per-event analysis.</p>`;
-  renderHeatmap(usage.heat);
+  renderHeatmap($("usage-heatmap"), usage.heat, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+  renderHeatmap($("month-heatmap"), usage.monthHeat.map((m) => m.hours),
+    usage.monthHeat.map((m) => formatMonth(m.month)), 64);
   table($("contacts-table"),
     ["Contact", "Talk minutes", "Calls", "Messages"],
     usage.topContacts.map((c) => [esc(phoneLabel(c.who) === "Account" ? c.who : phoneLabel(c.who)),

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.9 — 2026-12-13
+
+- Bill-month x hour heatmap under the weekday heatmap: one row
+  per detailed bill, calls+messages by hour, showing drift over
+  time. Same scale/tooltips as the weekday heatmap.
+
 ## 0.3.8 — 2026-12-13
 
 - Usage appendix roaming rows parse: data "Web Access Canada R"
