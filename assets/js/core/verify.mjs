@@ -1,7 +1,7 @@
 // Verification: every check reports expected vs actual so a failure is a
 // finding about the bill (or the parser), never a silent wrong number.
 
-import { sumCents, monthKey, monthDiff } from "./money.mjs";
+import { sumCents, monthKey, monthDiff, formatMoney } from "./money.mjs";
 
 function check(id, label, status, expected, actual, detail = "") {
   return { id, label, status, expected, actual, detail };
@@ -134,7 +134,10 @@ export function verifyHistory(bills) {
       findings.push({ kind: "chain", severity: ok ? "pass" : "warn", bill: cur,
         text: ok
           ? `Last-bill reference ties to ${monthKey(prev.sortDate)} total due.`
-          : `Last-bill reference does not match ${monthKey(prev.sortDate)} total due (partial payment, credit, or missing bill).` });
+          : `Last-bill reference ${formatMoney(cur.lastBill.amountCents)} does not match ` +
+            `${monthKey(prev.sortDate)} total due ${formatMoney(prev.totalDueCents)} ` +
+            `(difference ${formatMoney(cur.lastBill.amountCents - prev.totalDueCents)}; ` +
+            `partial payment, credit, or a charge/credit between bills).` });
     }
     // Equipment progression
     for (const e of cur.equipment ?? []) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5 — 2026-12-13
+
+- Cross-bill last-bill warning now shows both amounts and the
+  difference, so a mismatch is diagnosable from the Verification
+  section alone.
+
 ## 0.3.4 — 2026-12-13
 
 - Sidebar import log: no entry per successful bill and no entry
