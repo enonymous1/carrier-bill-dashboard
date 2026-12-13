@@ -452,10 +452,28 @@ function render() {
   renderHeatmap($("usage-heatmap"), usage.heat, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
   renderHeatmap($("month-heatmap"), (usage.monthHeat ?? []).map((m) => m.hours),
     (usage.monthHeat ?? []).map((m) => formatMonth(m.month)), 64);
-  table($("contacts-table"),
-    ["Contact", "Talk minutes", "Calls", "Messages"],
-    usage.topContacts.map((c) => [esc(phoneLabel(c.who) === "Account" ? c.who : phoneLabel(c.who)),
-      String(c.talkMinutes), String(c.calls), String(c.messages)]));
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  $("contacts-list").innerHTML = usage.topContacts.map((c) => {
+    const label = phoneLabel(c.who) === "Account" ? c.who : phoneLabel(c.who);
+    const maxMonth = Math.max(...c.byMonth.map((m) => m.talkMinutes + m.messages), 1);
+    const monthBars = c.byMonth.map((m) =>
+      `<span class="month-bar" title="${esc(formatMonth(m.month))}: ${m.talkMinutes} talk min, ${m.messages} messages">` +
+      `<span style="height:${Math.max(8, Math.round(((m.talkMinutes + m.messages) / maxMonth) * 100))}%"></span></span>`).join("");
+    const lineRows = c.byLine.map((l) =>
+      `<tr><td>${esc(phoneLabel(l.phone))}</td><td>${l.talkMinutes}</td><td>${l.calls}</td><td>${l.messages}</td></tr>`).join("");
+    return `<details class="contact-detail"><summary><span class="contact-name">${esc(label)}</span>` +
+      `<span class="contact-stats">${c.talkMinutes.toLocaleString()} talk min · ${c.calls.toLocaleString()} calls · ${c.messages.toLocaleString()} messages</span></summary>` +
+      `<div class="contact-body">` +
+      `<p>Calls in/out: ${c.inCalls}/${c.outCalls} · Messages in/out: ${c.inMessages}/${c.outMessages}` +
+      ` · Avg call ${c.avgCallMinutes} min · Longest ${c.longestCall} min` +
+      (c.firstSeen ? ` · First ${esc(formatDate(c.firstSeen))} · Last ${esc(formatDate(c.lastSeen))}` : "") +
+      (c.peak.count ? ` · Peak ${days[c.peak.weekday]} ${c.peak.hour}:00 (${c.peak.count})` : "") + `</p>` +
+      (c.types.length ? `<p class="muted">Types: ${c.types.map((t) => `${esc(t.name)} ${t.count}`).join(" · ")}</p>` : "") +
+      `<div class="month-bars" role="img" aria-label="Monthly activity trend">${monthBars}</div>` +
+      `<div class="table-wrap" tabindex="0" role="region" aria-label="Per-line breakdown"><table>` +
+      `<thead><tr><th>Your line</th><th>Talk minutes</th><th>Calls</th><th>Messages</th></tr></thead>` +
+      `<tbody>${lineRows}</tbody></table></div></div></details>`;
+  }).join("");
 
   const findings = verifyHistory(bills);
   const billChecks = bills.map((bill) => ({ bill, checks: verifyBill(bill) }));

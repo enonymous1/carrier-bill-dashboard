@@ -267,10 +267,38 @@ export function usageAggregates(bills) {
   for (const row of rows) {
     if (row.section === "TALK" || row.section === "TEXT") {
       const key = row.who;
-      if (!contacts.has(key)) contacts.set(key, { who: key, talkMinutes: 0, calls: 0, messages: 0 });
+      if (!contacts.has(key)) contacts.set(key, {
+        who: key, talkMinutes: 0, calls: 0, messages: 0,
+        inCalls: 0, outCalls: 0, inMessages: 0, outMessages: 0,
+        longestCall: 0, firstSeen: null, lastSeen: null,
+        byLine: new Map(), byMonth: new Map(), types: new Map(),
+        weekdayHour: Array.from({ length: 7 }, () => Array(24).fill(0)),
+      });
       const c = contacts.get(key);
-      if (row.section === "TALK") { c.talkMinutes += row.minutes; c.calls += 1; }
-      else c.messages += 1;
+      const lineEntry = c.byLine.get(row.phone) ?? { phone: row.phone, talkMinutes: 0, calls: 0, messages: 0 };
+      const monthEntry = c.byMonth.get(row.billMonth) ?? { month: row.billMonth, talkMinutes: 0, messages: 0 };
+      if (row.section === "TALK") {
+        c.talkMinutes += row.minutes; c.calls += 1;
+        if (row.direction === "IN") c.inCalls += 1; else c.outCalls += 1;
+        c.longestCall = Math.max(c.longestCall, row.minutes ?? 0);
+        lineEntry.talkMinutes += row.minutes; lineEntry.calls += 1;
+        monthEntry.talkMinutes += row.minutes;
+        const typeMatch = (row.description ?? "").match(/ (F|W|R|A|-)$/);
+        const typeName = { F: "Mobile2Mobile", W: "Wi-Fi", R: "Roaming", A: "Call waiting", "-": "Standard" }[typeMatch?.[1] ?? "-"];
+        c.types.set(typeName, (c.types.get(typeName) ?? 0) + 1);
+      } else {
+        c.messages += 1;
+        if (row.direction === "IN") c.inMessages += 1; else c.outMessages += 1;
+        lineEntry.messages += 1;
+        monthEntry.messages += 1;
+        if (row.type) c.types.set(row.type, (c.types.get(row.type) ?? 0) + 1);
+      }
+      c.byLine.set(row.phone, lineEntry);
+      c.byMonth.set(row.billMonth, monthEntry);
+      if (row.date) {
+        if (!c.firstSeen || row.date < c.firstSeen) c.firstSeen = row.date;
+        if (!c.lastSeen || row.date > c.lastSeen) c.lastSeen = row.date;
+      }
       if (row.date && row.time) {
         const [y, m, d] = row.date.split("-").map(Number);
         const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -281,6 +309,7 @@ export function usageAggregates(bills) {
           heat[weekday][hour] += 1;
           const mh = monthHeatByMonth.get(row.billMonth);
           if (mh) mh[hour] += 1;
+          c.weekdayHour[weekday][hour] += 1;
         }
       }
     }
@@ -294,7 +323,21 @@ export function usageAggregates(bills) {
     textRows: rows.filter((r) => r.section === "TEXT").length,
     dataRows: rows.filter((r) => r.section === "DATA").length,
     topContacts: [...contacts.values()]
-      .sort((a, b) => (b.talkMinutes + b.messages) - (a.talkMinutes + a.messages)).slice(0, 15),
+      .sort((a, b) => (b.talkMinutes + b.messages) - (a.talkMinutes + a.messages)).slice(0, 15)
+      .map((c) => {
+        let peak = { weekday: 0, hour: 0, count: 0 };
+        c.weekdayHour.forEach((hours, weekday) => hours.forEach((count, hour) => {
+          if (count > peak.count) peak = { weekday, hour, count };
+        }));
+        return {
+          ...c,
+          byLine: [...c.byLine.values()].sort((a, b) => (b.talkMinutes + b.messages) - (a.talkMinutes + a.messages)),
+          byMonth: [...c.byMonth.values()].sort((a, b) => (a.month < b.month ? -1 : 1)),
+          types: [...c.types.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count })),
+          peak,
+          avgCallMinutes: c.calls ? Math.round((c.talkMinutes / c.calls) * 10) / 10 : 0,
+        };
+      }),
     heat,
     monthHeat,
     dataByDay: [...dataByDay.entries()].sort().map(([date, mb]) => ({ date, mb: Math.round(mb * 10) / 10 })),

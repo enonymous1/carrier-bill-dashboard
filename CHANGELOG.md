@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.11 — 2026-12-13
+
+- Top contacts are expandable: per-line breakdown, in/out split,
+  first/last seen, monthly activity bars, peak weekday/hour,
+  average/longest call, and type mix (Wi-Fi, Mobile2Mobile,
+  roaming, TXT/PIC/RTXT).
+
 ## 0.3.10 — 2026-12-13
 
 - Cache-bust every core module import with the release version.

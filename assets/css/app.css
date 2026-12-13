@@ -325,3 +325,11 @@ details.bill-checks.has-fail { border-left: 4px solid #b91c1c; }
 details.bill-checks.has-warn { border-left: 4px solid #d97706; }
 details.bill-checks.all-pass { border-left: 4px solid #2f7d32; }
 details.bill-checks.all-pass summary { color: var(--muted); }
+
+details.contact-detail { border: 1px solid var(--border); border-radius: 0.5rem; margin: 0.4rem 0; padding: 0.5rem 0.75rem; }
+details.contact-detail summary { display: flex; justify-content: space-between; gap: 1rem; cursor: pointer; flex-wrap: wrap; }
+.contact-stats { color: var(--muted); }
+.contact-body { margin-top: 0.5rem; }
+.month-bars { display: flex; align-items: flex-end; gap: 2px; height: 3rem; margin: 0.5rem 0; }
+.month-bar { flex: 1 1 0; max-width: 2rem; height: 100%; display: flex; align-items: flex-end; background: var(--surface-muted, transparent); }
+.month-bar span { display: block; width: 100%; background: var(--accent); opacity: 0.75; }
