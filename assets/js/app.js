@@ -300,11 +300,66 @@ function currentBills() {
   return filterRange(groups.get(state.account) ?? [], state.from, state.to);
 }
 
-function table(el, headers, rows, footer = null) {
+function table(el, headers, rows, footer = null, options = {}) {
+  const { sortable = false, filter = false } = options;
   el.innerHTML =
-    `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>` +
+    `<thead><tr>${headers.map((h, i) => sortable
+      ? `<th aria-sort="none"><button type="button" class="sort-button" data-sort-col="${i}">${esc(h)} <span aria-hidden="true">↕</span></button></th>`
+      : `<th>${esc(h)}</th>`).join("")}</tr></thead>` +
     `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>` +
     (footer ? `<tfoot><tr>${footer.map((c) => `<td>${c}</td>`).join("")}</tr></tfoot>` : "");
+  if (sortable) {
+    const sortValue = (text) => {
+      const cleaned = text.replace(/[$,%]/g, "").trim();
+      const num = Number(cleaned);
+      if (cleaned !== "" && Number.isFinite(num)) return { num, text };
+      const date = Date.parse(text);
+      if (Number.isFinite(date)) return { num: date, text };
+      return { num: null, text: text.toLowerCase() };
+    };
+    for (const button of el.querySelectorAll("[data-sort-col]")) {
+      button.addEventListener("click", () => {
+        const col = Number(button.dataset.sortCol);
+        const th = button.closest("th");
+        const ascending = th.getAttribute("aria-sort") !== "ascending";
+        for (const other of el.querySelectorAll("th[aria-sort]")) {
+          other.setAttribute("aria-sort", "none");
+          other.querySelector("span").textContent = "↕";
+        }
+        th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        button.querySelector("span").textContent = ascending ? "↑" : "↓";
+        const tbody = el.querySelector("tbody");
+        const sorted = [...tbody.rows].sort((a, b) => {
+          const av = sortValue(a.cells[col].textContent);
+          const bv = sortValue(b.cells[col].textContent);
+          const cmp = av.num != null && bv.num != null
+            ? av.num - bv.num
+            : av.text.localeCompare(bv.text);
+          return ascending ? cmp : -cmp;
+        });
+        tbody.append(...sorted);
+      });
+    }
+  }
+  if (filter) {
+    const wrap = el.closest(".table-wrap");
+    let input = wrap?.parentElement.querySelector(`[data-filter-for="${el.id}"]`);
+    if (wrap && !input) {
+      input = document.createElement("input");
+      input.type = "search";
+      input.placeholder = "Filter rows…";
+      input.setAttribute("aria-label", `Filter ${el.id.replace("-table", "")} rows`);
+      input.dataset.filterFor = el.id;
+      input.className = "table-filter";
+      wrap.before(input);
+      input.addEventListener("input", () => {
+        const needle = input.value.trim().toLowerCase();
+        for (const row of el.querySelectorAll("tbody tr")) {
+          row.hidden = needle !== "" && !row.textContent.toLowerCase().includes(needle);
+        }
+      });
+    }
+  }
 }
 
 const CATEGORY_COLORS = { plans: "#2563eb", equipment: "#d97706", services: "#2f7d32", oneTime: "#b91c1c" };
@@ -391,7 +446,8 @@ function render() {
       b.usageSummary?.totalGB != null ? `${b.usageSummary.totalGB.toLocaleString()} GB` : "—"]),
     ["Total", "", "", money(s.totalDueCents), money(s.totalCurrentCents), "",
       money(s.categories.plans), money(s.categories.equipment), money(s.categories.services),
-      money(s.categories.oneTime), money(s.savingsCents), `${s.dataGB.toLocaleString()} GB`]);
+      money(s.categories.oneTime), money(s.savingsCents), `${s.dataGB.toLocaleString()} GB`],
+    { sortable: true, filter: true });
 
   const lines = byLine(bills);
   table($("lines-table"),
@@ -400,14 +456,16 @@ function render() {
       esc(l.type), String(l.months), money(l.plans), money(l.equipment), money(l.services),
       money(l.oneTime), money(l.total), money(l.avgMonthlyCents),
       l.dataGB ? `${l.dataGB.toLocaleString()} GB` : "—",
-      s.totalCurrentCents ? `${Math.round((l.total / s.totalCurrentCents) * 100)}%` : "—"]));
+      s.totalCurrentCents ? `${Math.round((l.total / s.totalCurrentCents) * 100)}%` : "—"]),
+    null, { sortable: true });
 
   const devices = byDevice(bills);
   table($("devices-table"),
     ["Device", "Line", "Months", "Net paid in range", "Installments", "Promo credits", "Monthly net (latest)", "Balance (latest)", "Payments left", "Payoff"],
     devices.map((d) => [esc(d.device), esc(phoneLabel(d.phone)), String(d.months), money(d.netCents),
       money(d.installmentCents), money(d.promoCreditCents), money(d.monthlyNetCents),
-      money(d.balanceCents), d.remainingPayments ?? "—", d.payoffMonth ? esc(formatMonth(d.payoffMonth)) : "—"]));
+      money(d.balanceCents), d.remainingPayments ?? "—", d.payoffMonth ? esc(formatMonth(d.payoffMonth)) : "—"]),
+    null, { sortable: true });
   const future = knownFutureChanges(bills);
   $("future-changes").innerHTML = future.length
     ? `<p><strong>Known future changes</strong> (dates printed on the bills, not a forecast):</p><ul>${
@@ -420,12 +478,14 @@ function render() {
     services.map((r) => [esc(r.label), esc(r.section), String(r.months), money(r.totalCents),
       money(r.avgMonthlyCents), money(r.avgMonthlyCents * 12),
       r.amounts.map((a) => formatMoney(a)).join(", "),
-      `${esc(formatMonth(monthKey(r.firstSeen)))} – ${esc(formatMonth(monthKey(r.lastSeen)))}`]));
+      `${esc(formatMonth(monthKey(r.firstSeen)))} – ${esc(formatMonth(monthKey(r.lastSeen)))}`]),
+    null, { sortable: true, filter: true });
 
   const events = paymentEvents(bills);
   table($("payments-table"),
     ["Date", "Kind", "Amount", "Detail"],
-    events.map((e) => [esc(formatDate(e.date)), esc(e.kind), money(e.cents), esc(e.detail)]));
+    events.map((e) => [esc(formatDate(e.date)), esc(e.kind), money(e.cents), esc(e.detail)]),
+    null, { sortable: true, filter: true });
 
   const paidByData = paidBy(bills);
   table($("paidby-table"),
@@ -437,7 +497,8 @@ function render() {
       r.balanceForwardCents == null ? "—" : money(r.balanceForwardCents),
       esc(r.method ?? "—"), esc(r.status)]),
     ["Total in range", "", money(paidByData.totalPaidCents), "",
-     money(paidByData.totalCreditsCents), "", "", ""]);
+     money(paidByData.totalCreditsCents), "", "", ""],
+    { sortable: true });
   table($("method-table"),
     ["Payment method", "Payments", "Total paid"],
     paidByData.methodTotals.map((m) => [esc(m.method), String(m.payments), money(m.totalCents)]));
@@ -478,7 +539,7 @@ function render() {
   const findings = verifyHistory(bills);
   const billChecks = bills.map((bill) => ({ bill, checks: verifyBill(bill) }));
   const totalFails = billChecks.reduce((a, x) => a + x.checks.filter((c) => c.status === "fail").length, 0);
-  $("verification").innerHTML =
+  $("verification-body").innerHTML =
     `<p>${billChecks.length} bill(s) checked, ${totalFails} failing check(s) in range. ` +
     `History findings: ${findings.filter((f) => f.severity === "warn").length} warning(s), ` +
     `${findings.filter((f) => f.severity === "info").length} change note(s).</p>` +
@@ -663,6 +724,43 @@ restorePersisted().then(() => {
     try { localStorage.setItem("carrier-bill-dashboard-sidebar", collapsed ? "collapsed" : "expanded"); } catch { /* storage unavailable */ }
   });
 
+  // Section accordions: wrap each dashboard h3 + its content in a
+  // details element. All expanded by default; collapse state is
+  // remembered; nav clicks auto-expand the target section.
+  const accordions = new Map();
+  let savedSections = {};
+  try { savedSections = JSON.parse(localStorage.getItem("carrier-bill-dashboard-sections") ?? "{}"); } catch { /* storage unavailable */ }
+  const saveSections = () => {
+    const state = {};
+    for (const [id, details] of accordions) state[id] = details.open;
+    try { localStorage.setItem("carrier-bill-dashboard-sections", JSON.stringify(state)); } catch { /* storage unavailable */ }
+  };
+  for (const heading of document.querySelectorAll("#dashboard h3[id]")) {
+    const details = document.createElement("details");
+    details.className = "section-accordion";
+    details.open = savedSections[heading.id] !== false;
+    const summary = document.createElement("summary");
+    heading.before(details);
+    summary.append(heading);
+    details.append(summary);
+    let node = details.nextSibling;
+    while (node && !(node.nodeType === 1 && node.tagName === "H3")) {
+      const next = node.nextSibling;
+      details.append(node);
+      node = next;
+    }
+    accordions.set(heading.id, details);
+    details.addEventListener("toggle", saveSections);
+  }
+  $("expand-all").addEventListener("click", () => {
+    for (const details of accordions.values()) details.open = true;
+    saveSections();
+  });
+  $("collapse-all").addEventListener("click", () => {
+    for (const details of accordions.values()) details.open = false;
+    saveSections();
+  });
+
   const main = $("main");
   const links = new Map(
     [...document.querySelectorAll("[data-section-link]")].map((a) => [a.dataset.sectionLink, a]));
@@ -697,6 +795,8 @@ restorePersisted().then(() => {
   }, { passive: true });
   for (const [id, link] of links) {
     link.addEventListener("click", () => {
+      const details = accordions.get(id);
+      if (details && !details.open) { details.open = true; saveSections(); }
       // Highlight the clicked section immediately and hold it while
       // the smooth scroll passes intermediate headings.
       setCurrent(id);

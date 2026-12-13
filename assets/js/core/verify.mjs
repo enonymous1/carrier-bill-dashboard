@@ -77,7 +77,12 @@ export function verifyBill(bill) {
         "The bill prints the same agreement ID/balance on two lines; tracked per line, not deduped."));
     }
   }
-  const tpItems = (bill.chargeItems ?? []).filter((i) => i.section === "THIRD PARTY SERVICES");
+  // Purchases split across two charge lines: subscriptions under
+  // THIRD PARTY SERVICES, one-off purchases under ONE-TIME CHARGES
+  // as "Third-party purchases" (Feb 2022, Feb 2023).
+  const tpItems = (bill.chargeItems ?? []).filter((i) =>
+    i.section === "THIRD PARTY SERVICES"
+    || (i.section === "ONE-TIME CHARGES" && i.label === "Third-party purchases"));
   if (tpItems.length && bill.thirdParty?.length) {
     checks.push(moneyCheck("third-party", "Third-party purchases tie to third-party charges",
       sumCents(tpItems.map((i) => i.cents)), sumCents(bill.thirdParty.map((t) => t.cents))));

@@ -325,10 +325,10 @@ function parseDetailedCharges(mainLines, bill) {
       lastEquipment.promoLabel = installment[3].trim();
       continue;
     }
-    const eip = text.match(/^ID: ([0-9]+), Balance: (-?\$[0-9,]+\.[0-9]{2}), Installment ([0-9]+) of ([0-9]+)$/);
+    const eip = text.match(/^ID: ([0-9]+), (?:Balance: (-?\$[0-9,]+\.[0-9]{2}), )?Installment ([0-9]+) of ([0-9]+)$/);
     if (eip && lastEquipment) {
       lastEquipment.agreementId = eip[1];
-      lastEquipment.balanceCents = parseMoney(eip[2]);
+      if (eip[2]) lastEquipment.balanceCents = parseMoney(eip[2]);
       lastEquipment.installmentN = Number(eip[3]);
       lastEquipment.installmentOf = Number(eip[4]);
       continue;
@@ -373,6 +373,16 @@ function parseDetailedCharges(mainLines, bill) {
     };
     bill.chargeItems.push(item);
     lastItem = item;
+    if (section === "HANDSETS" && !phone && amt.cents < 0 && lastEquipment) {
+      // Final-installment promo printed as its own line ("T367 2020
+      // Apple Buy 2 P6 -$29.08", Sep 2022) instead of the usual
+      // "$x installment with -$y promo" note. It belongs to the
+      // device above: net it in so device nets tie to the category.
+      lastEquipment.installmentCents = lastEquipment.netCents;
+      lastEquipment.promoCreditCents = amt.cents;
+      lastEquipment.promoLabel = item.label;
+      lastEquipment.netCents += amt.cents;
+    }
     if (section === "HANDSETS" && phone) {
       lastEquipment = {
         phone, device: item.label, netCents: item.cents,

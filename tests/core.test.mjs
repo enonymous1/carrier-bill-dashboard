@@ -267,3 +267,27 @@ test("appendix roaming rows parse, Dir Asst excluded from YOU USED", () => {
   const talkCheck = verifyBill(bill).find((c) => c.id === "usage-talk-total");
   assert.equal(talkCheck.status, "pass");
 });
+
+test("final-installment promo line nets into device, third-party split ties", () => {
+  const pages = fictionalBillPages();
+  // Insert a standalone promo line under HANDSETS (Sep 2022 shape).
+  pages[1].items.push(
+    { str: "T000 Example Promo -$1.00", x: 18, y: 665, w: 200, h: 10 },
+    { str: "ID: 555000222, Installment 24 of 24", x: 18, y: 676, w: 200, h: 10 },
+  );
+  const bill = parseBill(pages, { fileName: "fictional.pdf" });
+  const watch = bill.equipment.find((e) => e.device.includes("Watch"));
+  assert.equal(watch.promoCreditCents, -100);
+  assert.equal(watch.netCents, -109);
+  // Third-party purchases split: subscriptions + one-time line.
+  const synthetic = {
+    ...bill,
+    chargeItems: [
+      { section: "THIRD PARTY SERVICES", label: "Example Sub", cents: 199 },
+      { section: "ONE-TIME CHARGES", label: "Third-party purchases", cents: 748 },
+    ],
+    thirdParty: [{ cents: 199 }, { cents: 748 }],
+  };
+  const check = verifyBill(synthetic).find((c) => c.id === "third-party");
+  assert.equal(check.status, "pass");
+});

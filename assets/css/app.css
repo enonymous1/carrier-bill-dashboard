@@ -333,3 +333,11 @@ details.contact-detail summary { display: flex; justify-content: space-between; 
 .month-bars { display: flex; align-items: flex-end; gap: 2px; height: 3rem; margin: 0.5rem 0; }
 .month-bar { flex: 1 1 0; max-width: 2rem; height: 100%; display: flex; align-items: flex-end; background: var(--surface-muted, transparent); }
 .month-bar span { display: block; width: 100%; background: var(--accent); opacity: 0.75; }
+
+details.section-accordion { border-top: 1px solid var(--border); margin-top: 1rem; }
+details.section-accordion > summary { cursor: pointer; list-style-position: outside; }
+details.section-accordion > summary h3 { display: inline-block; margin: 0.6rem 0; }
+.section-nav-actions { display: flex; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
+body[data-sidebar="collapsed"] .section-nav-actions { display: none; }
+.sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.table-filter { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--surface, transparent); color: inherit; }

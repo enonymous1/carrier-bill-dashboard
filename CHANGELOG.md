@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 — 2026-12-13
+
+- Sortable table headers (numeric/date aware, aria-sort) on
+  Bills, Lines, Devices, Services, Payments, Paid by; text
+  filter on Bills, Services, Payments.
+- Dashboard sections are accordions: all expanded by default,
+  collapse state remembered, nav click auto-expands, Expand
+  all / Collapse all in the sidebar.
+- Fixed duplicate id="verification" (heading + container): the
+  checks rendered inside the heading. Container is now
+  verification-body.
+- Old-era parser fixes: final-installment promo printed as its
+  own HANDSETS line nets into the device (Sep 2022); ID lines
+  without Balance parse; third-party tie-out includes the
+  one-time "Third-party purchases" line (Feb 2022, Feb 2023).
+
 ## 0.3.12 — 2026-12-13
 
 - Maintainer docs: docs/ARCHITECTURE.md (import flow, module

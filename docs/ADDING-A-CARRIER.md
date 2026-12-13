@@ -109,6 +109,15 @@ the same classes of surprise from any carrier:
   additional taxes/fees double-counts.
 - **Mid-cycle change amounts are informational** — same trap in
   the detailed charges.
+- **Third-party purchases split across sections** — subscriptions
+  under THIRD PARTY SERVICES, one-off purchases as a one-time
+  "Third-party purchases" line. The tie-out must sum both.
+  (Feb 2022, Feb 2023)
+- **Final-installment promo as its own line** — in the last
+  installment month the promo prints as a standalone HANDSETS
+  charge ("T367 2020 Apple Buy 2 P6 -$29.08") with an ID line
+  lacking Balance, instead of the usual installment-with-promo
+  note. Net it into the device above. (Sep 2022)
 - **Split numerals** — page 1's large total-due amount is several
   text items; positional reconstruction must rejoin before
   money parsing.
