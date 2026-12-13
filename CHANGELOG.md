@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2 — 2026-12-13
+
+- Parser: "ONE-TIME CHARGES <period range> $x" heading (Aug 2024
+  detailed) now switches category, and the singular
+  "OTHER ONE-TIME CHARGE" subheading is recognized. Before, a
+  $0.95 late fee was counted twice under Services against a $0.00
+  services category (33/34 checks, 1 fail); now 34/34.
+  Fictional regression test added.
+- Scrollspy no longer bounces one item past the clicked section:
+  position-based spy (last heading past the offset line) instead of
+  IntersectionObserver, clicked section highlights immediately and
+  holds during the smooth scroll.
+
 ## 0.3.1 — 2026-12-13
 
 - Section nav gets inline SVG icons (overview grid, monthly bars,

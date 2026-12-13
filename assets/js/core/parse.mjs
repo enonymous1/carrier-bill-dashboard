@@ -19,7 +19,7 @@ const SECTION_HEADINGS = [
   "WEARABLE", "WEARABLES", "EQUIPMENT", "HANDSETS", "SERVICES",
   "PROTECTION PLAN", "T-MOBILE SUBSCRIPTION", "T-MOBILE SUBSCRIPTIONS",
   "THIRD PARTY SERVICES", "TAXES & FEES", "ONE-TIME CHARGES",
-  "OTHER ONE-TIME CHARGES", "USAGE CHARGE DETAILS",
+  "OTHER ONE-TIME CHARGES", "OTHER ONE-TIME CHARGE", "USAGE CHARGE DETAILS",
   "THIRD PARTY SERVICES AND PURCHASES", "TAXES & FEES BREAKDOWN",
 ];
 
@@ -35,6 +35,12 @@ function headingOf(text) {
       const money = findMoney(rest);
       if (money.length === 1 && rest === money[0].text) {
         return { heading: h, amountCents: money[0].cents, continued: Boolean(cont) };
+      }
+      // Heading + bill-period range + amount, e.g.
+      // "ONE-TIME CHARGES Jul 31 - Aug 30 $0.95" (Aug 2024 detailed).
+      const ranged = rest.match(/^[A-Z][a-z]{2} [0-9]{1,2} - [A-Z][a-z]{2} [0-9]{1,2} (-?\$[0-9,]+\.[0-9]{2})$/);
+      if (ranged) {
+        return { heading: h, amountCents: parseMoney(ranged[1]), continued: Boolean(cont) };
       }
       if (cont && SECTION_HEADINGS.includes(rest)) {
         return { heading: rest, amountCents: null, continued: true };
@@ -248,6 +254,7 @@ function parseDetailedCharges(mainLines, bill) {
     "T-MOBILE SUBSCRIPTION": "services", "T-MOBILE SUBSCRIPTIONS": "services",
     "THIRD PARTY SERVICES": "services", "TAXES & FEES": "services",
     "ONE-TIME CHARGES": "oneTime", "OTHER ONE-TIME CHARGES": "oneTime",
+    "OTHER ONE-TIME CHARGE": "oneTime",
   };
 
   for (let i = start + 1; i < mainLines.length; i++) {

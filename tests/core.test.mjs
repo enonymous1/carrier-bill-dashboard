@@ -202,3 +202,20 @@ test("legacy v0.1 unredacted JSON export restores as a backup", () => {
   assert.equal(restored.ok, true);
   assert.equal(restored.bills.length, 14);
 });
+
+test("one-time heading with date range switches category (Aug 2024 shape)", () => {
+  const pages = fictionalBillPages();
+  const extra = page([
+    [18, 140, "ONE-TIME CHARGES Jul 31 - Aug 30 $0.95"],
+    [18, 155, "OTHER ONE-TIME CHARGE"],
+    [18, 168, "Account Late fee for invoice due Aug 21, 2024 $0.95"],
+  ]);
+  pages[2].items.push(...extra.items);
+  const bill = parseBill(pages, { fileName: "fictional-onetime.pdf" });
+  const sum = (cat) => bill.chargeItems
+    .filter((c) => c.category === cat && !c.informational)
+    .reduce((a, c) => a + c.cents, 0);
+  assert.equal(sum("services"), 0);
+  assert.equal(sum("oneTime"), 95);
+  assert.equal(bill.sectionTotals["ONE-TIME CHARGES"].cents, 95);
+});

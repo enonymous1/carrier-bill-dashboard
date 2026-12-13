@@ -627,15 +627,38 @@ restorePersisted().then(() => {
       else link.removeAttribute("aria-current");
     }
   };
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) setCurrent(entry.target.id);
+  // Scrollspy from scroll position, not IntersectionObserver: with a
+  // short section the next heading enters the observer band and the
+  // highlight bounces one item past the clicked section. Current =
+  // last section whose heading has passed the offset line.
+  const sections = [...links.keys()]
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+  let spyLockedUntil = 0;
+  const updateSpy = () => {
+    if (Date.now() < spyLockedUntil) return;
+    const line = main.getBoundingClientRect().top + 120;
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= line) current = section;
     }
-  }, { root: main, rootMargin: "-10% 0px -70% 0px" });
-  for (const id of links.keys()) {
-    const target = document.getElementById(id);
-    if (target) observer.observe(target);
+    if (current) setCurrent(current.id);
+  };
+  let spyQueued = false;
+  main.addEventListener("scroll", () => {
+    if (spyQueued) return;
+    spyQueued = true;
+    requestAnimationFrame(() => { spyQueued = false; updateSpy(); });
+  }, { passive: true });
+  for (const [id, link] of links) {
+    link.addEventListener("click", () => {
+      // Highlight the clicked section immediately and hold it while
+      // the smooth scroll passes intermediate headings.
+      setCurrent(id);
+      spyLockedUntil = Date.now() + 1500;
+    });
   }
+  updateSpy();
 })();
 
 // Warm the vendored PDF parser during idle time; first import then
