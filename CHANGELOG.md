@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 — 2026-12-13
+
+- External links open in a new tab (`target="_blank"` +
+  `rel="noopener noreferrer"`), guarded by a site test. Standing
+  rule for all projects going forward.
+
 ## 0.2.3 — 2026-12-13
 
 - JSDoc types + `tsc --checkJs` gate (strict null checks, pinned

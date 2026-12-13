@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.2.3"' in read("pyproject.toml")
-    assert "v0.2.3" in read("index.html")
-    assert "## 0.2.3" in read("CHANGELOG.md")
+    assert 'version = "0.2.4"' in read("pyproject.toml")
+    assert "v0.2.4" in read("index.html")
+    assert "## 0.2.4" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -125,3 +125,12 @@ def test_slate_contrast_meets_wcag_aa():
         for fg, bg in pairs:
             value = ratio(tokens[f"--{fg}"], tokens[f"--{bg}"])
             assert value >= 4.5, f"slate/{theme} {fg} on {bg}: {value:.2f}"
+
+
+def test_external_links_open_new_tab():
+    # Standing rule: any link that leaves the page opens a new tab.
+    for name in ("index.html", "404.html"):
+        for tag in re.findall(r"<a [^>]*>", read(name)):
+            if 'href="http' in tag:
+                assert 'target="_blank"' in tag, (name, tag)
+                assert 'rel="noopener noreferrer"' in tag, (name, tag)
