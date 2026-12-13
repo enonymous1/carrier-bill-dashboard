@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.4 — 2026-12-13
+
+- Sidebar import log: no entry per successful bill and no entry
+  per duplicate (the Done status counts both). Verification
+  failures/warnings aggregate into a single entry linking to the
+  Verification section. Parse errors, rejections, and conflicts
+  still get file-specific entries. Keeps the sidebar from
+  scrolling on desktop after a bulk import.
+
 ## 0.3.3 — 2026-12-13
 
 - Sidebar import log slimmed: no per-bill check pass/fail counts

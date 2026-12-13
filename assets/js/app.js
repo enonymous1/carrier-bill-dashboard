@@ -149,6 +149,7 @@ async function importFiles(files) {
       state.account = null;
     }
     let added = 0;
+    let checkIssueBills = 0;
     for (const [index, file] of pdfs.entries()) {
       const base = index / pdfs.length;
       const span = 1 / pdfs.length;
@@ -159,7 +160,6 @@ async function importFiles(files) {
         const hash = await sha256Hex(buffer);
         if (state.hashes.has(hash)) {
           skipped += 1;
-          logImport("warn", `<strong>${esc(file.name)}</strong> — duplicate file (SHA-256 already imported), skipped.`);
           setImportStatus(`File ${index + 1} of ${pdfs.length}: ${file.name} already imported, skipped.`, base + span);
           continue;
         }
@@ -177,24 +177,19 @@ async function importFiles(files) {
           continue;
         }
         state.hashes.add(hash);
-        const before = state.bills.length;
         const { bills, conflicts } = mergeBills([...state.bills, bill]);
         state.bills = bills;
         state.demo = false;
         const checks = verifyBill(bill);
         const fails = checks.filter((c) => c.status === "fail").length;
         const warns = checks.filter((c) => c.status === "warn").length;
-        const mergedNote = bills.length === before ? " Merged with the existing bill for that month." : "";
-        // Sidebar log stays slim: check detail lives in the
-        // Verification section; link there only when something
-        // needs attention.
-        const checkNote = fails || warns
-          ? ` <a href="#verification">${fails ? `${fails} check(s) failed` : `${warns} warning(s)`} — view verification</a>.`
-          : "";
-        logImport(fails ? "warn" : "ok",
-          `<strong>${esc(file.name)}</strong> — ${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} bill, ` +
-          `total due ${money(bill.totalDueCents)}.${mergedNote}${checkNote}` +
-          (bill.warnings.length ? ` ${esc(bill.warnings.join(" "))}` : ""));
+        // No sidebar entry per successful bill: the Done status
+        // covers it, and detail lives in the dashboard. Check
+        // failures/warnings aggregate into one link at the end.
+        if (fails || warns) checkIssueBills += 1;
+        if (bill.warnings.length) {
+          logImport("warn", `<strong>${esc(file.name)}</strong> — ${esc(bill.warnings.join(" "))}`);
+        }
         for (const conflict of conflicts) {
           logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the first import was kept.`);
         }
@@ -210,6 +205,11 @@ async function importFiles(files) {
       render();
       maybePersist();
       $("dashboard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (checkIssueBills) {
+      logImport("warn",
+        `${checkIssueBills} bill(s) have verification warnings or failures — ` +
+        `<a href="#verification">check the Verification section</a>.`);
     }
     const parts = [];
     if (imported) parts.push(`${imported} imported`);
