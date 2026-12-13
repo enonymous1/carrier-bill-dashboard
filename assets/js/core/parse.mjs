@@ -143,7 +143,7 @@ function parsePageOne(pages, bill) {
     const after = paid ? text.slice(paid.index ?? 0, (paid.index ?? 0) + 220) : "";
     const paidOn = after.match(/\bon ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
     bill.lastBill = {
-      amountCents: lastWas ? parseMoney(lastWas[1]) : parseMoney(paid[1]),
+      amountCents: lastWas ? parseMoney(lastWas[1]) : (paid ? parseMoney(paid[1]) : null),
       paidCents: paid ? parseMoney(paid[1]) : (youPaid ? parseMoney(youPaid[1]) : null),
       paidDate: paidOn ? parseBillDate(paidOn[1]) : null,
       creditsCents: credits ? parseMoney(credits[1]) : null,

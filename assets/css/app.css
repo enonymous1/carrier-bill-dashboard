@@ -296,7 +296,7 @@ details.bill-checks { border: 1px solid var(--border); border-radius: 0.6rem; ba
 details.bill-checks summary { cursor: pointer; font-weight: 600; }
 .check-list { margin: 0.6rem 0 0.2rem; padding-left: 1.2rem; }
 .site-footer { border-top: 1px solid var(--border); padding: 0.45rem 1.25rem; color: var(--muted); font-size: 0.88rem; }
-.site-footer p { margin: 0; }
+.site-footer p { margin: 0; text-align: right; }
 @media (max-width: 900px) {
   .shell, body[data-sidebar="collapsed"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .sidebar { display: flex; flex-direction: column; border-right: none; border-bottom: 1px solid var(--border); overflow-y: auto; max-height: 58dvh; }
@@ -320,3 +320,8 @@ details.bill-checks summary { cursor: pointer; font-weight: 600; }
 .import-status.done { border-color: #2f7d32; }
 .import-status.failed { border-color: #b91c1c; }
 .drop-zone.busy { opacity: 0.65; pointer-events: none; }
+
+details.bill-checks.has-fail { border-left: 4px solid #b91c1c; }
+details.bill-checks.has-warn { border-left: 4px solid #d97706; }
+details.bill-checks.all-pass { border-left: 4px solid #2f7d32; }
+details.bill-checks.all-pass summary { color: var(--muted); }

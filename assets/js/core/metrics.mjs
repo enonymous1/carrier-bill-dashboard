@@ -205,17 +205,18 @@ export function paymentEvents(bills) {
  * @param {import("./types").Bill[]} bills
  */
 export function paidBy(bills) {
-  const sorted = [...bills].sort((a, b) => (a.sortDate < b.sortDate ? -1 : 1));
+  const sorted = [...bills].sort((a, b) => ((a.sortDate ?? "") < (b.sortDate ?? "") ? -1 : 1));
   const rows = sorted.map((bill, i) => {
     const next = sorted[i + 1];
-    const consecutive = next && monthDiff(monthKey(bill.sortDate), monthKey(next.sortDate)) === 1;
+    const consecutive = Boolean(next) && monthDiff(monthKey(bill.sortDate) ?? "", monthKey(next?.sortDate) ?? "") === 1;
     const ref = consecutive ? next.lastBill : null;
     const paidCents = ref?.paidCents ?? null;
     const creditsCents = ref?.creditsCents ?? null;
     const applied = (paidCents ?? 0) + (creditsCents ?? 0);
+    /** @type {string | null} */
     let method = null;
     if (paidCents != null && bill.autopay?.state === "scheduled"
-        && (ref.paidDate === bill.autopay.date || paidCents === bill.totalDueCents)) {
+        && (ref?.paidDate === bill.autopay.date || paidCents === bill.totalDueCents)) {
       method = `AutoPay ${bill.autopay.method ?? ""} ••••${bill.autopay.last4 ?? ""}`.trim();
     }
     let status;
@@ -226,12 +227,12 @@ export function paidBy(bills) {
     else if (applied === bill.totalDueCents) status = creditsCents ? "Settled — paid + credits" : "Paid in full";
     else status = "Partial — remainder carried forward";
     return {
-      month: monthKey(bill.sortDate),
+      month: monthKey(bill.sortDate) ?? "",
       totalDueCents: bill.totalDueCents,
       paidCents,
       paidDate: ref?.paidDate ?? null,
       creditsCents,
-      balanceForwardCents: consecutive ? next.balanceForwardCents : null,
+      balanceForwardCents: consecutive ? (next?.balanceForwardCents ?? null) : null,
       method: paidCents == null ? null : (method ?? "Not stated on bill"),
       status,
     };

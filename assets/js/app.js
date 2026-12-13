@@ -467,7 +467,13 @@ function render() {
       `<li><span class="badge ${f.severity === "pass" ? "pass" : f.severity === "warn" ? "warn" : ""}">${esc(f.severity)}</span> ${esc(formatMonth(monthKey(f.bill.sortDate)))} — ${esc(f.text)}</li>`).join("")}</ul>` : "") +
     billChecks.map(({ bill, checks }) => {
       const bad = checks.filter((c) => c.status !== "pass");
-      return `<details class="bill-checks"><summary>${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} — ` +
+      const fails = bad.filter((c) => c.status === "fail").length;
+      const warns = bad.length - fails;
+      const stateClass = fails ? "has-fail" : warns ? "has-warn" : "all-pass";
+      const stateBadge = fails
+        ? `<span class="badge fail">${fails} fail</span> `
+        : warns ? `<span class="badge warn">${warns} warn</span> ` : "";
+      return `<details class="bill-checks ${stateClass}"><summary>${stateBadge}${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} — ` +
         `${checks.length - bad.length}/${checks.length} checks pass</summary>` +
         (bad.length
           ? `<ul class="check-list">${bad.map((c) => `<li><span class="badge ${c.status}">${esc(c.status)}</span> ${esc(c.label)}` +

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7 — 2026-12-13
+
+- Verification rows are color-coded at a glance: red left border +
+  "N fail" badge, amber + "N warn", green border with muted text
+  when all checks pass.
+- Footer text right-aligned.
+- tsc gate fixes for the Paid by code (v0.3.6 shipped with type
+  errors in the new metrics; runtime behavior unchanged).
+
 ## 0.3.6 — 2026-12-13
 
 - Paid by section: per-invoice total due / paid amount + date /
