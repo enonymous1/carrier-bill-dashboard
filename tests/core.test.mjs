@@ -1,0 +1,167 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseMoney, formatMoney, parseBillDate } from "../assets/js/core/money.mjs";
+import { linesInColumn } from "../assets/js/core/lines.mjs";
+import { parseBill } from "../assets/js/core/parse.mjs";
+import { verifyBill, verifyHistory } from "../assets/js/core/verify.mjs";
+import { mergeBills, summarize, byLine, byDevice, paymentEvents, exportCsv, exportJson } from "../assets/js/core/metrics.mjs";
+import { demoBills } from "../assets/js/core/demo.mjs";
+
+// Build a positioned-item page from [x, y, text] triples, splitting text
+// into word items the way a PDF text layer presents them.
+function page(rows) {
+  const items = [];
+  for (const [x, y, text] of rows) {
+    let cx = x;
+    for (const word of text.split(" ")) {
+      const w = word.length * 5.2;
+      items.push({ str: word, x: cx, y, w, h: 10 });
+      cx += w + 1.6;
+    }
+  }
+  return { width: 612, height: 792, items };
+}
+
+function fictionalBillPages() {
+  const p1 = page([
+    [395, 21, "Bill issue date Account Page"],
+    [395, 30, "Jan 30, 2025 555010999 1 of 6"],
+    [18, 40, "T-Mobile"],
+    [18, 68, "TOTAL DUE"],
+    [18, 120, "Your bill is due by Feb 21, 2025."],
+    [18, 140, "Here's your bill for January."],
+    [18, 160, "AutoPay is scheduled for Feb 19, 2025 using Visa ****0000."],
+    [18, 180, "Thanks for paying your last bill of $190.00 on Jan 19, 2025."],
+    [225, 212, "2 VOICE LINES = $110.00 | 1 WEARABLE = $12.00"],
+  ]);
+  // big split numeral
+  p1.items.push(
+    { str: "$", x: 27, y: 87, w: 14, h: 31 },
+    { str: "196", x: 41, y: 86, w: 64, h: 52 },
+    { str: ".91", x: 105, y: 87, w: 34, h: 31 },
+  );
+  const p2 = page([
+    [18, 72, "THIS BILL SUMMARY"],
+    [270, 94, "Line Type Plans Equipment Services Total"],
+    [18, 110, "Totals $122.00 -$0.09 $0.00 $121.91"],
+    [18, 125, "Account $110.00 - $0.00 $110.00"],
+    [18, 141, "(555) 010-1001 Voice Included $0.00 - $0.00"],
+    [18, 157, "(555) 010-1002 Voice $0.00 - $0.00 $0.00"],
+    [18, 173, "(555) 010-1003 Wearable $12.00 -$0.09 - $11.91"],
+    [18, 245, "DETAILED CHARGES"],
+    [425, 252, "YOU SAVED"],
+    [425, 276, "TOTAL $60.83"],
+    [425, 294, "AutoPay discounts $15.00"],
+    [425, 309, "Service discounts $20.00"],
+    [425, 324, "Subscription discounts $9.99"],
+    [425, 339, "Device discounts $15.84"],
+    [18, 280, "PLANS $122.00"],
+    [18, 310, "REGULAR CHARGES Jan 31 - Feb 28 $122.00"],
+    [18, 348, "VOICE LINES"],
+    [18, 361, "Account Example Unlimited $110.00"],
+    [79, 372, "Includes $10.00 AutoPay Discount"],
+    [18, 394, "(555) 010-1001 Example Unlimited Included"],
+    [18, 408, "(555) 010-1002 Example Unlimited $0.00"],
+    [425, 377, "YOU USED"],
+    [425, 401, "30.00GB"],
+    [425, 466, "(555) 010-1001 20.00GB"],
+    [425, 505, "(555) 010-1003 10.00GB"],
+    [425, 661, "300 minutes of talk &"],
+    [425, 678, "400 messages."],
+    [18, 493, "WEARABLE"],
+    [18, 505, "(555) 010-1003 Watch data (paired) $12.00"],
+    [18, 552, "EQUIPMENT -$0.09"],
+    [18, 593, "HANDSETS"],
+    [18, 605, "(555) 010-1001 Example Phone $0.00"],
+    [18, 616, "$26.25 installment with -$26.25 Example Promo"],
+    [18, 626, "ID: 555000111, Balance: $288.74, Installment 14 of 24"],
+    [18, 639, "(555) 010-1003 Example Watch -$0.09"],
+    [18, 650, "$15.75 installment with -$15.84 Example Watch Promo"],
+    [18, 660, "ID: 555000222, Balance: $220.50, Installment 11 of 24"],
+    [18, 699, "SERVICES $0.00"],
+  ]);
+  // equipment total must equal 0 + -9; summary above says -9, fix totals row
+  const p3 = page([
+    [18, 88, "T-MOBILE SUBSCRIPTIONS"],
+    [18, 110, "Account Example Streaming $0.00"],
+    [79, 121, "Includes $9.99 Streaming Discount"],
+    [18, 180, "TAXES & FEES BREAKDOWN"],
+    [18, 220, "INCLUDED TAXES & FEES"],
+    [18, 240, "Example Unlimited - before taxes & fees $108.05"],
+  ]);
+  const legal = page([[18, 72, "APPENDIX_END WHAT YOU NEED TO KNOW"]]);
+  const stub = page([[18, 72, "Please detach this portion"]]);
+  return [p1, p2, p3, legal, stub, stub];
+}
+
+test("money parsing and formatting", () => {
+  assert.equal(parseMoney("$1,234.56"), 123456);
+  assert.equal(parseMoney("-$0.09"), -9);
+  assert.equal(parseMoney("Included"), null);
+  assert.equal(formatMoney(-9), "-$0.09");
+  assert.equal(formatMoney(123456), "$1,234.56");
+  assert.equal(parseBillDate("Feb 21, 2025"), "2025-02-21");
+});
+
+test("column line reconstruction keeps rail separate", () => {
+  const [, p2] = fictionalBillPages();
+  const rail = linesInColumn(p2, 2, 420, 612).map((l) => l.text);
+  assert.ok(rail.includes("YOU SAVED"));
+  assert.ok(!rail.some((t) => t.includes("DETAILED")));
+});
+
+test("fictional issue-era bill parses and verifies", () => {
+  const bill = parseBill(fictionalBillPages(), { fileName: "fictional.pdf" });
+  assert.equal(bill.ok, true);
+  assert.equal(bill.kind, "summary");
+  assert.equal(bill.era, "issue");
+  assert.equal(bill.sortDate, "2025-01-30");
+  assert.equal(bill.totalDueCents, 19691);
+  assert.equal(bill.currentChargesCents, 12191);
+  assert.equal(bill.balanceForwardCents, 7500);
+  assert.equal(bill.lines.length, 4);
+  assert.equal(bill.equipment.length, 2);
+  assert.equal(bill.equipment[1].installmentN, 11);
+  assert.equal(bill.usageSummary.totalGB, 30);
+  assert.equal(bill.autopay.state, "scheduled");
+  const checks = verifyBill(bill);
+  const fails = checks.filter((c) => c.status === "fail");
+  assert.deepEqual(fails, [], JSON.stringify(fails));
+});
+
+test("non-bill PDF is rejected, not guessed", () => {
+  const result = parseBill([page([[18, 72, "Quarterly report"]])], {});
+  assert.equal(result.ok, false);
+});
+
+test("merge collapses summary+detailed twins and exact duplicates", () => {
+  const summary = parseBill(fictionalBillPages(), { fileName: "s.pdf" });
+  const detailed = { ...summary, kind: "detailed", fingerprint: "x|detailed",
+    source: { fileName: "d.pdf" }, usageDetail: [{ section: "TALK" }] };
+  const dupe = parseBill(fictionalBillPages(), { fileName: "s2.pdf" });
+  const { bills, conflicts } = mergeBills([summary, detailed, dupe]);
+  assert.equal(bills.length, 1);
+  assert.equal(bills[0].kind, "detailed");
+  assert.equal(conflicts.length, 0);
+});
+
+test("demo dataset aggregates and exports stay fictional and redacted", () => {
+  const bills = demoBills();
+  const summary = summarize(bills);
+  assert.equal(summary.count, 14);
+  assert.ok(summary.totalCurrentCents > 0);
+  assert.ok(byLine(bills).length >= 4);
+  assert.ok(byDevice(bills).every((d) => d.payoffMonth));
+  assert.ok(paymentEvents(bills).some((e) => e.kind === "paid"));
+  const csv = exportCsv(bills, "bills");
+  assert.ok(csv.includes("••••0999"));
+  assert.ok(!csv.includes("555010999"));
+  const json = exportJson(bills);
+  assert.ok(!json.includes("(555) 010-1001"));
+  const findings = verifyHistory(bills);
+  assert.ok(!findings.some((f) => f.severity === "warn" && f.kind === "gap"));
+  for (const bill of bills) {
+    const fails = verifyBill(bill).filter((c) => c.status === "fail" && !c.id.startsWith("usage-"));
+    assert.deepEqual(fails, [], `${bill.sortDate}: ${JSON.stringify(fails)}`);
+  }
+});

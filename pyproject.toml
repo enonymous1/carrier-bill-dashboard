@@ -1,0 +1,18 @@
+# Tooling for this repo only. The site has no runtime dependencies
+# beyond the vendored PDF.js build; Python tools are stdlib-only.
+[project]
+name = "carrier-bill-dashboard"
+version = "0.1.0"
+description = "Client-side T-Mobile bill PDF dashboard with verification"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

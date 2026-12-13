@@ -1,0 +1,461 @@
+import { parseBill } from "./core/parse.mjs";
+import { verifyBill, verifyHistory } from "./core/verify.mjs";
+import {
+  mergeBills, groupByAccount, filterRange, summarize, byLine, byDevice,
+  byService, paymentEvents, usageAggregates, knownFutureChanges,
+  exportCsv, exportJson,
+} from "./core/metrics.mjs";
+import { demoBills } from "./core/demo.mjs";
+import { formatMoney, formatMonth, formatDate, monthKey } from "./core/money.mjs";
+import { maskPhone, maskAccount } from "./core/lines.mjs";
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  bills: [], // merged, all accounts
+  hashes: new Set(),
+  account: null,
+  from: null,
+  to: null,
+  demo: false,
+};
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function money(cents) {
+  if (cents == null) return "—";
+  return cents < 0 ? `<span class="neg">${formatMoney(cents)}</span>` : formatMoney(cents);
+}
+function phoneLabel(phone) {
+  if (!phone) return "Account";
+  return $("mask-toggle").checked ? maskPhone(phone) : phone;
+}
+
+function logImport(kind, text) {
+  const div = document.createElement("div");
+  div.className = `entry ${kind}`;
+  div.innerHTML = text;
+  $("import-log").prepend(div);
+}
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+let pdfjsPromise = null;
+async function loadPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import("../vendor/pdf.min.mjs").then((pdfjs) => {
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
+      return pdfjs;
+    });
+  }
+  return pdfjsPromise;
+}
+
+async function pdfToPages(buffer) {
+  const pdfjs = await loadPdfjs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+  const pages = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const viewport = page.getViewport({ scale: 1 });
+    const content = await page.getTextContent();
+    const items = [];
+    for (const item of content.items) {
+      if (!("str" in item)) continue;
+      const [, , , , e, f] = item.transform;
+      items.push({
+        str: item.str,
+        x: e,
+        y: viewport.height - f - item.height,
+        w: item.width,
+        h: item.height || Math.abs(item.transform[3]) || 10,
+      });
+    }
+    pages.push({ width: viewport.width, height: viewport.height, items });
+  }
+  await doc.destroy();
+  return pages;
+}
+
+async function importFiles(files) {
+  const pdfs = [...files].filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!pdfs.length) {
+    logImport("warn", "No PDF files in that drop.");
+    return;
+  }
+  if (state.demo) {
+    state.bills = [];
+    state.hashes = new Set();
+    state.demo = false;
+    state.account = null;
+  }
+  let added = 0;
+  for (const file of pdfs) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const hash = await sha256Hex(buffer);
+      if (state.hashes.has(hash)) {
+        logImport("warn", `<strong>${esc(file.name)}</strong> — duplicate file (SHA-256 already imported), skipped.`);
+        continue;
+      }
+      const pages = await pdfToPages(buffer);
+      const bill = parseBill(pages, { fileName: file.name, sha256: hash });
+      if (!bill.ok) {
+        logImport("bad", `<strong>${esc(file.name)}</strong> — ${esc(bill.reason)}`);
+        continue;
+      }
+      state.hashes.add(hash);
+      const before = state.bills.length;
+      const { bills, conflicts } = mergeBills([...state.bills, bill]);
+      state.bills = bills;
+      state.demo = false;
+      const checks = verifyBill(bill);
+      const fails = checks.filter((c) => c.status === "fail").length;
+      const warns = checks.filter((c) => c.status === "warn").length;
+      const mergedNote = bills.length === before ? " Merged with the existing bill for that month." : "";
+      logImport(fails ? "warn" : "ok",
+        `<strong>${esc(file.name)}</strong> — ${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} bill, ` +
+        `total due ${money(bill.totalDueCents)}, ${checks.length - fails - warns}/${checks.length} checks pass` +
+        `${fails ? `, ${fails} fail` : ""}${warns ? `, ${warns} warn` : ""}.${mergedNote}` +
+        (bill.warnings.length ? ` ${esc(bill.warnings.join(" "))}` : ""));
+      for (const conflict of conflicts) {
+        logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the first import was kept.`);
+      }
+      added += 1;
+    } catch (error) {
+      logImport("bad", `<strong>${esc(file.name)}</strong> — could not parse: ${esc(error.message)}`);
+    }
+  }
+  if (added) {
+    syncAccountSelect();
+    render();
+    maybePersist();
+  }
+}
+
+// Optional on-device persistence of parsed bills (never the PDFs).
+const DB_NAME = "carrier-bill-dashboard";
+function idb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(value, key);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("kv").objectStore("kv").get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function maybePersist() {
+  if (!$("remember-toggle").checked || state.demo) return;
+  try {
+    await idbSet("bills", JSON.stringify({ bills: state.bills, hashes: [...state.hashes] }));
+  } catch { /* persistence is best-effort */ }
+}
+async function restorePersisted() {
+  try {
+    const raw = await idbGet("bills");
+    if (!raw) return;
+    const { bills, hashes } = JSON.parse(raw);
+    if (bills?.length) {
+      state.bills = bills;
+      state.hashes = new Set(hashes ?? []);
+      $("remember-toggle").checked = true;
+      logImport("ok", `Restored ${bills.length} parsed bill(s) remembered on this device.`);
+      syncAccountSelect();
+      render();
+    }
+  } catch { /* fresh start */ }
+}
+
+function syncAccountSelect() {
+  const groups = groupByAccount(state.bills);
+  const select = $("account-select");
+  select.innerHTML = "";
+  for (const [account, bills] of groups) {
+    const opt = document.createElement("option");
+    opt.value = account;
+    opt.textContent = `${maskAccount(account)} (${bills.length} bills)`;
+    select.append(opt);
+  }
+  if (!groups.has(state.account)) state.account = [...groups.keys()][0] ?? null;
+  select.value = state.account ?? "";
+  const bills = groups.get(state.account) ?? [];
+  if (bills.length) {
+    $("range-from").value = monthKey(bills[0].sortDate);
+    $("range-to").value = monthKey(bills[bills.length - 1].sortDate);
+    state.from = $("range-from").value;
+    state.to = $("range-to").value;
+  }
+}
+
+function currentBills() {
+  const groups = groupByAccount(state.bills);
+  return filterRange(groups.get(state.account) ?? [], state.from, state.to);
+}
+
+function table(el, headers, rows, footer = null) {
+  el.innerHTML =
+    `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>` +
+    (footer ? `<tfoot><tr>${footer.map((c) => `<td>${c}</td>`).join("")}</tr></tfoot>` : "");
+}
+
+const CATEGORY_COLORS = { plans: "#2563eb", equipment: "#d97706", services: "#2f7d32", oneTime: "#b91c1c" };
+
+function renderTrend(bills) {
+  const max = Math.max(...bills.map((b) => Math.max(b.currentChargesCents ?? 0, 1)), 1);
+  const barW = 34;
+  const gap = 14;
+  const height = 220;
+  const width = Math.max(bills.length * (barW + gap) + gap, 320);
+  let x = gap;
+  let svg = `<svg width="${width}" height="${height + 34}" viewBox="0 0 ${width} ${height + 34}" role="presentation">`;
+  for (const bill of bills) {
+    let y = height;
+    for (const cat of ["plans", "equipment", "services", "oneTime"]) {
+      const cents = bill.categories?.[cat] ?? 0;
+      const h = Math.max((Math.abs(cents) / max) * (height - 16), cents ? 2 : 0);
+      y -= h;
+      svg += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${CATEGORY_COLORS[cat]}" opacity="${cents < 0 ? 0.45 : 0.9}"><title>${esc(formatMonth(monthKey(bill.sortDate)))} ${cat}: ${formatMoney(cents)}</title></rect>`;
+    }
+    if (bill.balanceForwardCents) {
+      const dy = height - ((bill.totalDueCents ?? 0) / max) * (height - 16);
+      svg += `<circle cx="${x + barW / 2}" cy="${dy}" r="3.5" fill="var(--text)"><title>Total due ${formatMoney(bill.totalDueCents)} (includes balance forward ${formatMoney(bill.balanceForwardCents)})</title></circle>`;
+    }
+    svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(monthKey(bill.sortDate).slice(2))}</text>`;
+    svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(bill.currentChargesCents).replace(".00", ""))}</text>`;
+    x += barW + gap;
+  }
+  svg += "</svg>";
+  $("trend-chart").innerHTML = svg;
+  $("trend-legend").innerHTML = Object.entries(CATEGORY_COLORS)
+    .map(([cat, color]) => `<span><span class="swatch" style="background:${color}"></span>${esc(cat === "oneTime" ? "One-time" : cat[0].toUpperCase() + cat.slice(1))}</span>`)
+    .join("") + `<span>● total due when it differs from current charges</span>`;
+}
+
+function renderHeatmap(heat) {
+  const max = Math.max(...heat.flat(), 1);
+  const cell = 17;
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  let svg = `<svg width="${24 * cell + 44}" height="${7 * cell + 24}" viewBox="0 0 ${24 * cell + 44} ${7 * cell + 24}" role="presentation">`;
+  for (let d = 0; d < 7; d++) {
+    svg += `<text x="0" y="${d * cell + 13}" font-size="10" fill="var(--muted)">${days[d]}</text>`;
+    for (let h = 0; h < 24; h++) {
+      const v = heat[d][h];
+      const opacity = v ? 0.15 + 0.85 * (v / max) : 0.04;
+      svg += `<rect x="${40 + h * cell}" y="${d * cell + 2}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="var(--accent)" opacity="${opacity}"><title>${days[d]} ${h}:00 — ${v} calls/messages</title></rect>`;
+    }
+  }
+  for (let h = 0; h < 24; h += 3) {
+    svg += `<text x="${40 + h * cell}" y="${7 * cell + 16}" font-size="10" fill="var(--muted)">${h}</text>`;
+  }
+  svg += "</svg>";
+  $("usage-heatmap").innerHTML = svg;
+}
+
+function render() {
+  const bills = currentBills();
+  $("dashboard").hidden = bills.length === 0;
+  $("clear-button").hidden = state.bills.length === 0;
+  if (!bills.length) return;
+  const s = summarize(bills);
+  const paid = paymentEvents(bills).filter((e) => e.kind === "paid");
+  const paidTotal = paid.reduce((a, e) => a + (e.cents ?? 0), 0);
+  const cards = [
+    ["Bills in range", String(s.count), `${formatMonth(monthKey(s.from))} – ${formatMonth(monthKey(s.to))}${state.demo ? " · demo data" : ""}`],
+    ["Total current charges", formatMoney(s.totalCurrentCents), `avg ${formatMoney(s.averageCurrentCents)}/mo · median ${formatMoney(s.medianCurrentCents)}`],
+    ["Range", `${formatMoney(s.minCurrentCents)} – ${formatMoney(s.maxCurrentCents)}`, "monthly current charges"],
+    ["Observed payments", formatMoney(paidTotal), `${paid.length} payment reference(s) on bills`],
+    ["Savings captured", formatMoney(s.savingsCents), "YOU SAVED totals across range"],
+    ["Data used", `${s.dataGB.toLocaleString()} GB`, `${s.talkMinutes.toLocaleString()} talk min · ${s.messages.toLocaleString()} messages`],
+    ["Plans share", s.totalCurrentCents ? `${Math.round((s.categories.plans / s.totalCurrentCents) * 100)}%` : "—",
+      `equipment ${formatMoney(s.categories.equipment)} · services ${formatMoney(s.categories.services)} · one-time ${formatMoney(s.categories.oneTime)}`],
+  ];
+  $("summary-cards").innerHTML = cards.map(([label, value, sub]) =>
+    `<div class="stat-card"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join("");
+
+  renderTrend(bills);
+
+  table($("bills-table"),
+    ["Bill month", "Kind", "Due", "Total due", "Current charges", "Balance fwd", "Plans", "Equipment", "Services", "One-time", "Saved", "Data"],
+    bills.map((b) => [esc(formatMonth(monthKey(b.sortDate))), esc(b.kind), esc(formatDate(b.dueDate)),
+      money(b.totalDueCents), money(b.currentChargesCents), money(b.balanceForwardCents),
+      money(b.categories?.plans), money(b.categories?.equipment), money(b.categories?.services),
+      money(b.categories?.oneTime), money(b.savings?.totalCents),
+      b.usageSummary?.totalGB != null ? `${b.usageSummary.totalGB.toLocaleString()} GB` : "—"]),
+    ["Total", "", "", money(s.totalDueCents), money(s.totalCurrentCents), "",
+      money(s.categories.plans), money(s.categories.equipment), money(s.categories.services),
+      money(s.categories.oneTime), money(s.savingsCents), `${s.dataGB.toLocaleString()} GB`]);
+
+  const lines = byLine(bills);
+  table($("lines-table"),
+    ["Line", "Type", "Months", "Plans", "Equipment", "Services", "One-time", "Total", "Avg/mo", "Data", "Share"],
+    lines.map((l) => [esc(l.phone ? phoneLabel(l.phone) : l.label) + (l.statuses.length ? ` <span class="badge warn">${esc(l.statuses.join(", "))}</span>` : ""),
+      esc(l.type), String(l.months), money(l.plans), money(l.equipment), money(l.services),
+      money(l.oneTime), money(l.total), money(l.avgMonthlyCents),
+      l.dataGB ? `${l.dataGB.toLocaleString()} GB` : "—",
+      s.totalCurrentCents ? `${Math.round((l.total / s.totalCurrentCents) * 100)}%` : "—"]));
+
+  const devices = byDevice(bills);
+  table($("devices-table"),
+    ["Device", "Line", "Months", "Net paid in range", "Installments", "Promo credits", "Monthly net (latest)", "Balance (latest)", "Payments left", "Payoff"],
+    devices.map((d) => [esc(d.device), esc(phoneLabel(d.phone)), String(d.months), money(d.netCents),
+      money(d.installmentCents), money(d.promoCreditCents), money(d.monthlyNetCents),
+      money(d.balanceCents), d.remainingPayments ?? "—", d.payoffMonth ? esc(formatMonth(d.payoffMonth)) : "—"]));
+  const future = knownFutureChanges(bills);
+  $("future-changes").innerHTML = future.length
+    ? `<p><strong>Known future changes</strong> (dates printed on the bills, not a forecast):</p><ul>${
+        future.map((f) => `<li>${esc(formatMonth(f.month))}: ${esc(f.text)}</li>`).join("")}</ul>`
+    : "";
+
+  const services = byService(bills);
+  table($("services-table"),
+    ["Service", "Section", "Months seen", "Total in range", "Avg/mo", "Annualized", "Amounts seen", "First – last"],
+    services.map((r) => [esc(r.label), esc(r.section), String(r.months), money(r.totalCents),
+      money(r.avgMonthlyCents), money(r.avgMonthlyCents * 12),
+      r.amounts.map((a) => formatMoney(a)).join(", "),
+      `${esc(formatMonth(monthKey(r.firstSeen)))} – ${esc(formatMonth(monthKey(r.lastSeen)))}`]));
+
+  const events = paymentEvents(bills);
+  table($("payments-table"),
+    ["Date", "Kind", "Amount", "Detail"],
+    events.map((e) => [esc(formatDate(e.date)), esc(e.kind), money(e.cents), esc(e.detail)]));
+
+  const usage = usageAggregates(bills);
+  $("usage-summary").innerHTML = usage.rowCount
+    ? `<p>${usage.rowCount.toLocaleString()} appendix rows parsed (${usage.talkRows.toLocaleString()} talk,
+       ${usage.textRows.toLocaleString()} text, ${usage.dataRows.toLocaleString()} data) from detailed bills in range.
+       Heatmap shows calls + messages by weekday and hour (bill-local times as printed).</p>`
+    : `<p class="muted">No detailed-bill usage appendix in this range. Summary bills carry monthly
+       GB/minutes/messages totals only; import detailed bills for per-event analysis.</p>`;
+  renderHeatmap(usage.heat);
+  table($("contacts-table"),
+    ["Contact", "Talk minutes", "Calls", "Messages"],
+    usage.topContacts.map((c) => [esc(phoneLabel(c.who) === "Account" ? c.who : phoneLabel(c.who)),
+      String(c.talkMinutes), String(c.calls), String(c.messages)]));
+
+  const findings = verifyHistory(bills);
+  const billChecks = bills.map((bill) => ({ bill, checks: verifyBill(bill) }));
+  const totalFails = billChecks.reduce((a, x) => a + x.checks.filter((c) => c.status === "fail").length, 0);
+  $("verification").innerHTML =
+    `<p>${billChecks.length} bill(s) checked, ${totalFails} failing check(s) in range. ` +
+    `History findings: ${findings.filter((f) => f.severity === "warn").length} warning(s), ` +
+    `${findings.filter((f) => f.severity === "info").length} change note(s).</p>` +
+    (findings.length ? `<ul class="check-list">${findings.map((f) =>
+      `<li><span class="badge ${f.severity === "pass" ? "pass" : f.severity === "warn" ? "warn" : ""}">${esc(f.severity)}</span> ${esc(formatMonth(monthKey(f.bill.sortDate)))} — ${esc(f.text)}</li>`).join("")}</ul>` : "") +
+    billChecks.map(({ bill, checks }) => {
+      const bad = checks.filter((c) => c.status !== "pass");
+      return `<details class="bill-checks"><summary>${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} — ` +
+        `${checks.length - bad.length}/${checks.length} checks pass</summary>` +
+        (bad.length
+          ? `<ul class="check-list">${bad.map((c) => `<li><span class="badge ${c.status}">${esc(c.status)}</span> ${esc(c.label)}` +
+              `${c.expected != null ? ` — expected ${esc(c.expected)}, got ${esc(c.actual)}` : ""}${c.detail ? ` (${esc(c.detail)})` : ""}</li>`).join("")}</ul>`
+          : `<p class="muted">All checks pass.</p>`) +
+        `</details>`;
+    }).join("");
+
+  $("export-buttons").innerHTML = ["bills", "lines", "charges", "equipment", "payments", "usage", "json"]
+    .map((kind) => `<button type="button" class="button button-secondary" data-export="${kind}">${kind === "json" ? "JSON" : `${kind[0].toUpperCase()}${kind.slice(1)} CSV`}</button>`)
+    .join(" ");
+  for (const button of document.querySelectorAll("[data-export]")) {
+    button.addEventListener("click", () => downloadExport(button.dataset.export));
+  }
+}
+
+function downloadExport(kind) {
+  const bills = currentBills();
+  const redacted = $("redact-toggle").checked;
+  const isJson = kind === "json";
+  const content = isJson ? exportJson(bills, { redacted }) : exportCsv(bills, kind, { redacted });
+  const blob = new Blob([content], { type: isJson ? "application/json" : "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `carrier-bills-${kind}${redacted ? "-redacted" : ""}.${isJson ? "json" : "csv"}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Wiring
+const dropZone = $("drop-zone");
+const fileInput = $("file-input");
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); }
+});
+for (const eventName of ["dragenter", "dragover"]) {
+  dropZone.addEventListener(eventName, (event) => { event.preventDefault(); dropZone.classList.add("dragging"); });
+}
+for (const eventName of ["dragleave", "drop"]) {
+  dropZone.addEventListener(eventName, (event) => { event.preventDefault(); dropZone.classList.remove("dragging"); });
+}
+dropZone.addEventListener("drop", (event) => importFiles(event.dataTransfer.files));
+fileInput.addEventListener("change", () => { importFiles(fileInput.files); fileInput.value = ""; });
+
+$("demo-button").addEventListener("click", () => {
+  state.bills = demoBills();
+  state.hashes = new Set();
+  state.demo = true;
+  state.account = null;
+  syncAccountSelect();
+  logImport("ok", "Loaded fictional demo data (14 invented bills). Import real PDFs to replace it.");
+  render();
+});
+$("clear-button").addEventListener("click", async () => {
+  state.bills = [];
+  state.hashes = new Set();
+  state.demo = false;
+  $("import-log").innerHTML = "";
+  try { await idbSet("bills", ""); } catch { /* ignore */ }
+  render();
+});
+$("mask-toggle").addEventListener("change", render);
+$("remember-toggle").addEventListener("change", async (event) => {
+  if (event.target.checked) maybePersist();
+  else { try { await idbSet("bills", ""); } catch { /* ignore */ } }
+});
+$("account-select").addEventListener("change", (event) => {
+  state.account = event.target.value;
+  syncAccountSelect();
+  render();
+});
+for (const [id, key] of [["range-from", "from"], ["range-to", "to"]]) {
+  $(id).addEventListener("change", (event) => { state[key] = event.target.value || null; render(); });
+}
+$("range-all").addEventListener("click", () => { syncAccountSelect(); render(); });
+$("range-12").addEventListener("click", () => {
+  const bills = groupByAccount(state.bills).get(state.account) ?? [];
+  if (bills.length) {
+    state.from = monthKey(bills[Math.max(0, bills.length - 12)].sortDate);
+    state.to = monthKey(bills[bills.length - 1].sortDate);
+    $("range-from").value = state.from;
+    $("range-to").value = state.to;
+    render();
+  }
+});
+
+restorePersisted().then(() => {
+  if (new URLSearchParams(location.search).has("demo") && state.bills.length === 0) {
+    $("demo-button").click();
+  }
+});

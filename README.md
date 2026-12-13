@@ -1,0 +1,90 @@
+# Carrier Bill Dashboard
+
+[![CI](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/ci.yml)
+[![Pages](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/pages.yml/badge.svg)](https://github.com/enonymous1/carrier-bill-dashboard/actions/workflows/pages.yml)
+
+Drop in as many T-Mobile bill PDFs as you have — summary or detailed, any mix
+of years — and get a verified dashboard of charges and payments over any
+period, broken down by line, device, and service. **Everything parses in
+your browser. Files are never uploaded**, there is no account, and the page
+makes no external requests after load (enforced by a Content-Security-Policy
+with `connect-src 'none'`).
+
+Live site: https://enonymous1.github.io/carrier-bill-dashboard/
+(add `?demo=1` for the fictional demo dataset)
+
+![Desktop, dark](screenshots/desktop-dark.png)
+![Desktop, light](screenshots/desktop-light.png)
+
+| Mobile, dark | Mobile, light |
+|---|---|
+| ![Mobile, dark](screenshots/mobile-dark.png) | ![Mobile, light](screenshots/mobile-light.png) |
+
+Screenshots show fictional demo data only.
+
+## What it does
+
+- **Import many bills at once.** Drag-and-drop or file picker. Duplicate
+  files are detected by SHA-256 hash and skipped; a summary + detailed pair
+  for the same month merges into one bill (the detailed appendix wins).
+  Multiple accounts are grouped, never blended.
+- **Verifies instead of trusting.** Per bill: category rollup, per-line
+  table row/column sums, section totals, detailed-item sums, YOU SAVED and
+  YOU USED tie-outs, equipment installment + promo = net, third-party
+  purchases vs charges, and usage-appendix totals vs parsed rows. Across
+  bills: missing months, last-bill chain, installment progression and
+  balance decrement, line lifecycle, and per-line price moves. Failures
+  show expected vs actual.
+- **Breakdowns over any range.** All history, last 12 bills, or a custom
+  month range: totals/average/median, stacked monthly category chart,
+  per-line and per-device tables, services/subscriptions inventory with
+  annualized cost, and a payments view built from the payment references
+  printed on the bills (scheduled/failed AutoPay included).
+- **Usage detail (detailed bills).** Talk/text/data appendix rows parsed
+  per line: top contacts (masked by default), weekday/hour heatmap, and
+  tie-outs against the printed totals.
+- **Exports.** CSV (bills, lines, charges, equipment, payments, usage) and
+  JSON, redacted by default. Optional on-device persistence of parsed
+  bills (never the PDFs) via IndexedDB, with clear-all.
+
+## Honest limits
+
+- Current charges and total due are kept separate, so past-due or
+  balance-forward months do not poison trends.
+- Bills reference payments; they are not a payment ledger. Missing bill
+  months mean missing payment references.
+- Cost-per-GB on unlimited plans would be an allocation, not a price, so
+  the dashboard shows GB and dollars side by side instead.
+- "Known future changes" lists only dates printed on the bills
+  (installment payoff). It is not a forecast.
+- Two T-Mobile layout eras are recognized: 2021–2022 ("bill period") and
+  2024–2025 ("bill issue date", wearables, advance regular charges).
+  Unknown layouts warn rather than guess. Scanned/image-only PDFs are not
+  OCR'd. Not affiliated with T-Mobile.
+
+## Privacy
+
+Parsing uses a vendored, pinned copy of [PDF.js](https://mozilla.github.io/pdf.js/)
+4.10.38 (Apache-2.0, license in `assets/vendor/`). Phone numbers are masked
+by default, exports are redacted by default, and real bills must never be
+committed to this repo — tests use fictional fixtures, and
+`tools/check_site.py` fails if a non-fictional phone/account number appears
+in shipped code.
+
+## Development
+
+```text
+node --test tests/core.test.mjs     # parser/verify/metrics core tests
+python -m pytest                    # site structure tests
+python tools/check_site.py          # links, CSP hash, no-real-data guard
+python tools/build_site.py          # stage publishable files into _site/
+python tools/capture_screenshots.py # four-shot set from demo data
+```
+
+Core logic lives in dependency-free ES modules under `assets/js/core/`
+(`parse`, `verify`, `metrics`, `demo`); `assets/js/app.js` is the thin UI
+shell. See `docs/workflows.md` for the GitHub Actions setup.
+
+## License
+
+MIT. PDF.js is Apache-2.0; see `assets/vendor/LICENSE-pdfjs.txt`.

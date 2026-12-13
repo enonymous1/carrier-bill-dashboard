@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://enonymous1.github.io/carrier-bill-dashboard/sitemap.xml

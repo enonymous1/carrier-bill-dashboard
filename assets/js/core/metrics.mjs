@@ -1,0 +1,317 @@
+// Merging, dedupe, range filtering, and every aggregate the dashboard
+// shows. Pure functions over parsed bills; the UI renders, this computes.
+
+import { sumCents, monthKey, addMonths } from "./money.mjs";
+import { maskPhone, maskAccount } from "./lines.mjs";
+
+export function mergeBills(bills) {
+  // Same account + sort month: a Detailed bill supersedes its Summary twin
+  // (same front section, plus the usage appendix). Exact duplicates by
+  // content fingerprint collapse. Different totals for the same month are
+  // kept apart and flagged by the caller via `conflicts`.
+  const byKey = new Map();
+  const conflicts = [];
+  for (const bill of bills) {
+    const key = `${bill.account}|${monthKey(bill.sortDate)}`;
+    const existing = byKey.get(key);
+    if (!existing) { byKey.set(key, bill); continue; }
+    if (existing.fingerprint === bill.fingerprint) {
+      existing.source.mergedFiles = [...(existing.source.mergedFiles ?? []), bill.source?.fileName];
+      continue;
+    }
+    if (existing.totalDueCents === bill.totalDueCents && existing.kind !== bill.kind) {
+      const detailed = existing.kind === "detailed" ? existing : bill;
+      const summary = existing.kind === "detailed" ? bill : existing;
+      detailed.source.mergedFiles = [...(detailed.source.mergedFiles ?? []), summary.source?.fileName];
+      byKey.set(key, detailed);
+      continue;
+    }
+    conflicts.push({ key, kept: existing, rejected: bill });
+  }
+  const merged = [...byKey.values()].sort((a, b) => (a.sortDate < b.sortDate ? -1 : 1));
+  return { bills: merged, conflicts };
+}
+
+export function groupByAccount(bills) {
+  const groups = new Map();
+  for (const bill of bills) {
+    if (!groups.has(bill.account)) groups.set(bill.account, []);
+    groups.get(bill.account).push(bill);
+  }
+  return groups;
+}
+
+export function filterRange(bills, fromKey, toKey) {
+  return bills.filter((b) => {
+    const k = monthKey(b.sortDate);
+    return (!fromKey || k >= fromKey) && (!toKey || k <= toKey);
+  });
+}
+
+export function summarize(bills) {
+  const currents = bills.map((b) => b.currentChargesCents).filter((v) => v != null);
+  const sorted = [...currents].sort((a, b) => a - b);
+  const median = sorted.length
+    ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2)
+    : null;
+  return {
+    count: bills.length,
+    from: bills[0]?.sortDate ?? null,
+    to: bills[bills.length - 1]?.sortDate ?? null,
+    totalCurrentCents: sumCents(currents),
+    totalDueCents: sumCents(bills.map((b) => b.totalDueCents)),
+    averageCurrentCents: currents.length ? Math.round(sumCents(currents) / currents.length) : null,
+    medianCurrentCents: median,
+    minCurrentCents: sorted[0] ?? null,
+    maxCurrentCents: sorted[sorted.length - 1] ?? null,
+    categories: {
+      plans: sumCents(bills.map((b) => b.categories?.plans)),
+      equipment: sumCents(bills.map((b) => b.categories?.equipment)),
+      services: sumCents(bills.map((b) => b.categories?.services)),
+      oneTime: sumCents(bills.map((b) => b.categories?.oneTime)),
+    },
+    savingsCents: sumCents(bills.map((b) => b.savings?.totalCents)),
+    dataGB: Math.round(bills.reduce((a, b) => a + (b.usageSummary?.totalGB ?? 0), 0) * 100) / 100,
+    talkMinutes: sumCents(bills.map((b) => b.usageSummary?.talkMinutes)),
+    messages: sumCents(bills.map((b) => b.usageSummary?.messages)),
+  };
+}
+
+export function byLine(bills) {
+  const map = new Map();
+  for (const bill of bills) {
+    for (const line of bill.lines ?? []) {
+      const key = line.phone ?? line.label;
+      if (!map.has(key)) {
+        map.set(key, { key, phone: line.phone, label: line.label, type: line.type, months: 0,
+          plans: 0, equipment: 0, services: 0, oneTime: 0, total: 0, dataGB: 0, statuses: new Set() });
+      }
+      const row = map.get(key);
+      row.months += 1;
+      row.type = line.type;
+      for (const col of ["plans", "equipment", "services", "oneTime", "total"]) {
+        row[col] += line.charges[col]?.cents ?? 0;
+      }
+      row.dataGB += line.usageGB ?? 0;
+      if (line.status) row.statuses.add(line.status);
+    }
+  }
+  return [...map.values()]
+    .map((r) => ({ ...r, statuses: [...r.statuses], dataGB: Math.round(r.dataGB * 100) / 100,
+      avgMonthlyCents: r.months ? Math.round(r.total / r.months) : 0 }))
+    .sort((a, b) => b.total - a.total);
+}
+
+export function byDevice(bills) {
+  const map = new Map();
+  for (const bill of bills) {
+    for (const e of bill.equipment ?? []) {
+      const key = `${e.phone}|${e.device}`;
+      if (!map.has(key)) {
+        map.set(key, { key, phone: e.phone, device: e.device, months: 0, netCents: 0,
+          installmentCents: 0, promoCreditCents: 0, latest: null, latestBill: null });
+      }
+      const row = map.get(key);
+      row.months += 1;
+      row.netCents += e.netCents ?? 0;
+      row.installmentCents += e.installmentCents ?? 0;
+      row.promoCreditCents += e.promoCreditCents ?? 0;
+      if (!row.latestBill || bill.sortDate >= row.latestBill) { row.latest = e; row.latestBill = bill.sortDate; }
+    }
+  }
+  return [...map.values()].map((r) => {
+    const e = r.latest;
+    const remaining = e && e.installmentOf != null && e.installmentN != null
+      ? e.installmentOf - e.installmentN : null;
+    return { ...r, remainingPayments: remaining,
+      payoffMonth: remaining != null && r.latestBill ? monthKey(addMonths(r.latestBill, remaining)) : null,
+      balanceCents: e?.balanceCents ?? null,
+      monthlyNetCents: e?.netCents ?? null };
+  }).sort((a, b) => b.netCents - a.netCents);
+}
+
+export function byService(bills) {
+  // Recurring service/subscription inventory from detailed charge items.
+  const map = new Map();
+  for (const bill of bills) {
+    for (const item of bill.chargeItems ?? []) {
+      if (item.category !== "services" || item.informational) continue;
+      const key = item.label.replace(/\s*\([^)]*value\)\s*$/, "").trim();
+      if (!map.has(key)) {
+        map.set(key, { key, label: key, section: item.section, months: 0, totalCents: 0,
+          firstSeen: bill.sortDate, lastSeen: bill.sortDate, amounts: new Set(), phone: item.phone });
+      }
+      const row = map.get(key);
+      row.months += 1;
+      row.totalCents += item.cents;
+      row.lastSeen = bill.sortDate;
+      row.amounts.add(item.cents);
+    }
+  }
+  return [...map.values()]
+    .map((r) => ({ ...r, amounts: [...r.amounts].sort((a, b) => a - b),
+      avgMonthlyCents: r.months ? Math.round(r.totalCents / r.months) : 0 }))
+    .sort((a, b) => b.totalCents - a.totalCents);
+}
+
+export function paymentEvents(bills) {
+  // Bills only reference payments; they are not a payment ledger. Each
+  // "thanks for paying your last bill of $X on <date>" is one observed
+  // payment, deduped across bills. Scheduled/failed AutoPay are events
+  // of their own kind. Gaps in the bill set mean missing payments.
+  const seen = new Set();
+  const events = [];
+  const push = (event) => {
+    const key = `${event.kind}|${event.date}|${event.cents}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    events.push(event);
+  };
+  for (const bill of bills) {
+    if (bill.lastBill?.paidCents != null && bill.lastBill?.paidDate) {
+      push({ kind: "paid", date: bill.lastBill.paidDate, cents: bill.lastBill.paidCents,
+        detail: `Referenced on ${monthKey(bill.sortDate)} bill` });
+    }
+    if (bill.autopay?.state === "scheduled") {
+      push({ kind: "scheduled", date: bill.autopay.date, cents: bill.totalDueCents,
+        detail: `AutoPay ${bill.autopay.method ?? ""} ••••${bill.autopay.last4 ?? ""}`.trim() });
+    }
+    if (bill.autopay?.state === "failed") {
+      push({ kind: "failed", date: bill.sortDate, cents: bill.pastDueCents,
+        detail: `AutoPay unsuccessful (${monthKey(bill.sortDate)} bill)` });
+    }
+    if ((bill.balanceForwardCents ?? 0) !== 0) {
+      push({ kind: "balance-forward", date: bill.sortDate, cents: bill.balanceForwardCents,
+        detail: bill.balanceForwardCents > 0 ? "Past due carried into this bill" : "Credit carried into this bill" });
+    }
+  }
+  return events.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+export function usageAggregates(bills) {
+  const rows = bills.flatMap((b) => b.usageDetail ?? []);
+  const contacts = new Map();
+  const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
+  const dataByDay = new Map();
+  for (const row of rows) {
+    if (row.section === "TALK" || row.section === "TEXT") {
+      const key = row.who;
+      if (!contacts.has(key)) contacts.set(key, { who: key, talkMinutes: 0, calls: 0, messages: 0 });
+      const c = contacts.get(key);
+      if (row.section === "TALK") { c.talkMinutes += row.minutes; c.calls += 1; }
+      else c.messages += 1;
+      if (row.date && row.time) {
+        const [y, m, d] = row.date.split("-").map(Number);
+        const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        const tm = row.time.match(/([0-9]{1,2}):[0-9]{2} ([AP]M)/);
+        if (tm) {
+          let hour = Number(tm[1]) % 12;
+          if (tm[2] === "PM") hour += 12;
+          heat[weekday][hour] += 1;
+        }
+      }
+    }
+    if (row.section === "DATA" && row.date) {
+      dataByDay.set(row.date, (dataByDay.get(row.date) ?? 0) + row.mb);
+    }
+  }
+  return {
+    rowCount: rows.length,
+    talkRows: rows.filter((r) => r.section === "TALK").length,
+    textRows: rows.filter((r) => r.section === "TEXT").length,
+    dataRows: rows.filter((r) => r.section === "DATA").length,
+    topContacts: [...contacts.values()]
+      .sort((a, b) => (b.talkMinutes + b.messages) - (a.talkMinutes + a.messages)).slice(0, 15),
+    heat,
+    dataByDay: [...dataByDay.entries()].sort().map(([date, mb]) => ({ date, mb: Math.round(mb * 10) / 10 })),
+  };
+}
+
+export function knownFutureChanges(bills) {
+  // Only changes whose dates are printed on the bills: equipment payoff /
+  // promo end. Anything else would be a forecast, and is not claimed.
+  const changes = [];
+  for (const device of byDevice(bills)) {
+    if (device.remainingPayments != null && device.remainingPayments > 0) {
+      changes.push({
+        month: device.payoffMonth,
+        text: `${device.device} (${maskPhone(device.phone)}) final installment; net ${device.monthlyNetCents} cents/mo ends, balance ${device.balanceCents} cents.`,
+        deltaCents: -(device.monthlyNetCents ?? 0),
+      });
+    }
+  }
+  return changes.sort((a, b) => (a.month < b.month ? -1 : 1));
+}
+
+function csvEscape(value) {
+  const s = String(value ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function toCsv(headers, rows) {
+  return [headers.join(","), ...rows.map((r) => r.map(csvEscape).join(","))].join("\n") + "\n";
+}
+
+export function exportCsv(bills, kind, { redacted = true } = {}) {
+  const phone = (p) => (redacted ? maskPhone(p) : p ?? "");
+  if (kind === "bills") {
+    return toCsv(
+      ["account", "bill_month", "kind", "due_date", "total_due_cents", "current_charges_cents", "balance_forward_cents", "plans_cents", "equipment_cents", "services_cents", "one_time_cents", "savings_cents", "data_gb", "talk_minutes", "messages"],
+      bills.map((b) => [redacted ? maskAccount(b.account) : b.account, monthKey(b.sortDate), b.kind, b.dueDate,
+        b.totalDueCents, b.currentChargesCents, b.balanceForwardCents, b.categories?.plans, b.categories?.equipment,
+        b.categories?.services, b.categories?.oneTime, b.savings?.totalCents, b.usageSummary?.totalGB,
+        b.usageSummary?.talkMinutes, b.usageSummary?.messages]),
+    );
+  }
+  if (kind === "lines") {
+    return toCsv(
+      ["bill_month", "line", "type", "status", "plans_cents", "equipment_cents", "services_cents", "one_time_cents", "total_cents", "data_gb"],
+      bills.flatMap((b) => (b.lines ?? []).map((l) => [monthKey(b.sortDate), phone(l.phone) || l.label, l.type, l.status ?? "",
+        l.charges.plans?.cents, l.charges.equipment?.cents, l.charges.services?.cents,
+        l.charges.oneTime?.cents, l.charges.total?.cents, l.usageGB ?? ""])),
+    );
+  }
+  if (kind === "charges") {
+    return toCsv(
+      ["bill_month", "category", "section", "line", "label", "cents", "page"],
+      bills.flatMap((b) => (b.chargeItems ?? []).filter((i) => !i.informational)
+        .map((i) => [monthKey(b.sortDate), i.category, i.section, phone(i.phone), i.label, i.cents, i.page])),
+    );
+  }
+  if (kind === "equipment") {
+    return toCsv(
+      ["bill_month", "line", "device", "net_cents", "installment_cents", "promo_credit_cents", "balance_cents", "installment_n", "installment_of"],
+      bills.flatMap((b) => (b.equipment ?? []).map((e) => [monthKey(b.sortDate), phone(e.phone), e.device,
+        e.netCents, e.installmentCents, e.promoCreditCents, e.balanceCents, e.installmentN, e.installmentOf])),
+    );
+  }
+  if (kind === "payments") {
+    return toCsv(["kind", "date", "cents", "detail"],
+      paymentEvents(bills).map((e) => [e.kind, e.date, e.cents, e.detail]));
+  }
+  if (kind === "usage") {
+    return toCsv(
+      ["date", "line", "section", "time", "direction", "who", "description", "minutes", "mb", "cost_cents"],
+      bills.flatMap((b) => (b.usageDetail ?? []).map((r) => [r.date ?? "", phone(r.phone), r.section,
+        r.time ?? "", r.direction ?? "", redacted ? maskPhone(r.who) : r.who ?? "",
+        r.description ?? r.service ?? "", r.minutes ?? "", r.mb ?? "", r.costCents])),
+    );
+  }
+  throw new Error(`Unknown export kind: ${kind}`);
+}
+
+export function exportJson(bills, { redacted = true } = {}) {
+  const clone = JSON.parse(JSON.stringify(bills));
+  if (redacted) {
+    for (const bill of clone) {
+      bill.account = maskAccount(bill.account);
+      for (const line of bill.lines ?? []) if (line.phone) { line.phone = maskPhone(line.phone); line.id = line.phone; line.label = line.phone; }
+      for (const item of bill.chargeItems ?? []) if (item.phone) item.phone = maskPhone(item.phone);
+      for (const e of bill.equipment ?? []) { e.phone = maskPhone(e.phone); e.agreementId = null; }
+      for (const entry of bill.usageSummary?.perLine ?? []) if (entry.phone) { entry.phone = maskPhone(entry.phone); entry.label = entry.phone; }
+      bill.usageDetail = [];
+      bill.fingerprint = null;
+      if (bill.autopay) bill.autopay.last4 = null;
+    }
+  }
+  return JSON.stringify({ exportedAt: new Date().toISOString(), redacted, bills: clone }, null, 2);
+}

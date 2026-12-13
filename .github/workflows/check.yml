@@ -1,0 +1,39 @@
+name: Check
+
+# Reusable check job, called by ci.yml (push/PR) and pages.yml
+# (validate). Keeping the steps here, in one place, is what stops
+# the workflows from drifting apart when a check is added or a
+# version is bumped. See docs/workflows.md.
+on:
+  workflow_call:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install test/lint tools
+        # Ruff is pinned: an unpinned ruff can turn CI red on a
+        # release that has nothing to do with the change checked.
+        run: pip install pytest ruff==0.17.6
+      - name: Python tests
+        run: python -m pytest
+      - name: Lint Python tools and tests
+        run: ruff check --no-cache tools/ tests/
+      - name: Site checks
+        run: python tools/check_site.py
+      - name: Build staging smoke test
+        run: python tools/build_site.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: JavaScript syntax check
+        run: |
+          node --check assets/js/theme-picker.js
+          node --check assets/js/app.js
+          for f in assets/js/core/*.mjs; do node --check "$f"; done
+      - name: JavaScript core tests
+        run: node --test tests/core.test.mjs
