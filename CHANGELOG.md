@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-12-13
+
+- AdminLTE-style shell (adapted in own CSS, no framework import):
+  frozen header/footer, always-expanded sidebar holding Import
+  bills plus section nav links with scrollspy, main content scrolls
+  independently. Sidebar collapses to a monogram rail (persisted);
+  mobile stacks it on top with the nav as a horizontal chip row and
+  collapse hides it. Import now reports progress: status box with
+  progress bar at the top of the sidebar (reading / hashing /
+  parsing page x of y / verifying), a Done summary with
+  imported/duplicate/failed counts, dashboard scrolled into view on
+  success, and dropping files anywhere on the page imports instead
+  of navigating away.
+
 ## 0.2.4 — 2026-12-13
 
 - External links open in a new tab (`target="_blank"` +

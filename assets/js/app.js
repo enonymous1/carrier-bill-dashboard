@@ -34,6 +34,16 @@ function phoneLabel(phone) {
   return $("mask-toggle").checked ? maskPhone(phone) : phone;
 }
 
+function setImportStatus(text, fraction, stateClass) {
+  const box = $("import-status");
+  box.hidden = false;
+  box.className = `import-status${stateClass ? ` ${stateClass}` : ""}`;
+  $("import-status-text").textContent = text;
+  const bar = $("import-progress");
+  if (fraction == null) bar.removeAttribute("value");
+  else bar.value = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+}
+
 function logImport(kind, text) {
   const div = document.createElement("div");
   div.className = `entry ${kind}`;
@@ -57,7 +67,7 @@ async function loadPdfjs() {
   return pdfjsPromise;
 }
 
-async function pdfToPages(buffer) {
+async function pdfToPages(buffer, onPage) {
   const pdfjs = await loadPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
   const pages = [];
@@ -78,6 +88,7 @@ async function pdfToPages(buffer) {
       });
     }
     pages.push({ width: viewport.width, height: viewport.height, items });
+    if (onPage) onPage(p, doc.numPages);
   }
   await doc.destroy();
   return pages;
@@ -85,60 +96,109 @@ async function pdfToPages(buffer) {
 
 async function importFiles(files) {
   const all = [...files];
-  const backups = all.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json");
-  for (const file of backups) await importBackupFile(file);
-  const pdfs = all.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
-  if (!pdfs.length) {
-    if (!backups.length) logImport("warn", "No PDF or backup JSON files in that drop.");
-    return;
-  }
-  if (state.demo) {
-    state.bills = [];
-    state.hashes = new Set();
-    state.demo = false;
-    state.account = null;
-  }
-  let added = 0;
-  for (const file of pdfs) {
-    try {
-      const buffer = await file.arrayBuffer();
-      const hash = await sha256Hex(buffer);
-      if (state.hashes.has(hash)) {
-        logImport("warn", `<strong>${esc(file.name)}</strong> — duplicate file (SHA-256 already imported), skipped.`);
-        continue;
-      }
-      const pages = await pdfToPages(buffer);
-      const bill = parseBill(pages, { fileName: file.name, sha256: hash });
-      if (!bill.ok) {
-        logImport("bad", `<strong>${esc(file.name)}</strong> — ${esc(bill.reason)}`);
-        continue;
-      }
-      state.hashes.add(hash);
-      const before = state.bills.length;
-      const { bills, conflicts } = mergeBills([...state.bills, bill]);
-      state.bills = bills;
-      state.demo = false;
-      const checks = verifyBill(bill);
-      const fails = checks.filter((c) => c.status === "fail").length;
-      const warns = checks.filter((c) => c.status === "warn").length;
-      const mergedNote = bills.length === before ? " Merged with the existing bill for that month." : "";
-      logImport(fails ? "warn" : "ok",
-        `<strong>${esc(file.name)}</strong> — ${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} bill, ` +
-        `total due ${money(bill.totalDueCents)}, ${checks.length - fails - warns}/${checks.length} checks pass` +
-        `${fails ? `, ${fails} fail` : ""}${warns ? `, ${warns} warn` : ""}.${mergedNote}` +
-        (bill.warnings.length ? ` ${esc(bill.warnings.join(" "))}` : ""));
-      for (const conflict of conflicts) {
-        logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the first import was kept.`);
-      }
-      added += 1;
-    } catch (error) {
-      logImport("bad", `<strong>${esc(file.name)}</strong> — could not parse: ${esc(error.message)}`);
+  if (!all.length) return;
+  // Immediate feedback: the log sits below the fold in the sidebar,
+  // so progress/success goes in the status box at the top.
+  if (document.body.dataset.sidebar === "collapsed") $("sidebar-toggle").click();
+  $("drop-zone").classList.add("busy");
+  setImportStatus(`Received ${all.length} file(s) — starting import…`, 0);
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+  try {
+    const backups = all.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json");
+    for (const file of backups) {
+      setImportStatus(`Restoring backup ${file.name}…`, null);
+      await importBackupFile(file);
+      imported += 1;
     }
-  }
-  if (added) {
-    syncAccountSelect();
-    render();
-    maybePersist();
+    const pdfs = all.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+    const other = all.length - backups.length - pdfs.length;
+    if (other > 0) {
+      failed += other;
+      logImport("warn", `${other} file(s) ignored — only bill PDFs and backup JSON are accepted.`);
+    }
+    if (!pdfs.length) {
+      if (!backups.length) {
+        setImportStatus("No PDF or backup JSON files in that selection.", 1, "failed");
+        logImport("warn", "No PDF or backup JSON files in that drop.");
+      } else {
+        setImportStatus("Backup restore finished — see the import log below.", 1, "done");
+      }
+      return;
+    }
+    if (state.demo) {
+      state.bills = [];
+      state.hashes = new Set();
+      state.demo = false;
+      state.account = null;
+    }
+    let added = 0;
+    for (const [index, file] of pdfs.entries()) {
+      const base = index / pdfs.length;
+      const span = 1 / pdfs.length;
+      try {
+        setImportStatus(`File ${index + 1} of ${pdfs.length}: reading ${file.name}…`, base);
+        const buffer = await file.arrayBuffer();
+        setImportStatus(`File ${index + 1} of ${pdfs.length}: hashing ${file.name}…`, base + span * 0.1);
+        const hash = await sha256Hex(buffer);
+        if (state.hashes.has(hash)) {
+          skipped += 1;
+          logImport("warn", `<strong>${esc(file.name)}</strong> — duplicate file (SHA-256 already imported), skipped.`);
+          setImportStatus(`File ${index + 1} of ${pdfs.length}: ${file.name} already imported, skipped.`, base + span);
+          continue;
+        }
+        const pages = await pdfToPages(buffer, (page, total) => {
+          setImportStatus(
+            `File ${index + 1} of ${pdfs.length}: parsing ${file.name} — page ${page} of ${total}…`,
+            base + span * (0.15 + 0.7 * (page / total)));
+        });
+        setImportStatus(`File ${index + 1} of ${pdfs.length}: verifying ${file.name}…`, base + span * 0.9);
+        const bill = parseBill(pages, { fileName: file.name, sha256: hash });
+        if (!bill.ok) {
+          failed += 1;
+          logImport("bad", `<strong>${esc(file.name)}</strong> — ${esc(bill.reason)}`);
+          continue;
+        }
+        state.hashes.add(hash);
+        const before = state.bills.length;
+        const { bills, conflicts } = mergeBills([...state.bills, bill]);
+        state.bills = bills;
+        state.demo = false;
+        const checks = verifyBill(bill);
+        const fails = checks.filter((c) => c.status === "fail").length;
+        const warns = checks.filter((c) => c.status === "warn").length;
+        const mergedNote = bills.length === before ? " Merged with the existing bill for that month." : "";
+        logImport(fails ? "warn" : "ok",
+          `<strong>${esc(file.name)}</strong> — ${esc(formatMonth(monthKey(bill.sortDate)))} ${esc(bill.kind)} bill, ` +
+          `total due ${money(bill.totalDueCents)}, ${checks.length - fails - warns}/${checks.length} checks pass` +
+          `${fails ? `, ${fails} fail` : ""}${warns ? `, ${warns} warn` : ""}.${mergedNote}` +
+          (bill.warnings.length ? ` ${esc(bill.warnings.join(" "))}` : ""));
+        for (const conflict of conflicts) {
+          logImport("warn", `Conflicting bill for ${esc(conflict.key)} with a different total was not merged; the first import was kept.`);
+        }
+        added += 1;
+        imported += 1;
+      } catch (error) {
+        failed += 1;
+        logImport("bad", `<strong>${esc(file.name)}</strong> — could not parse: ${esc(error.message)}`);
+      }
+    }
+    if (added) {
+      syncAccountSelect();
+      render();
+      maybePersist();
+      $("dashboard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const parts = [];
+    if (imported) parts.push(`${imported} imported`);
+    if (skipped) parts.push(`${skipped} duplicate(s) skipped`);
+    if (failed) parts.push(`${failed} failed/ignored — see import log`);
+    setImportStatus(
+      parts.length ? `Done: ${parts.join(", ")}.` : "Nothing was imported — see the import log below.",
+      1, failed && !imported ? "failed" : "done");
+  } finally {
+    $("drop-zone").classList.remove("busy");
   }
 }
 
@@ -462,6 +522,11 @@ for (const eventName of ["dragleave", "drop"]) {
   dropZone.addEventListener(eventName, (event) => { event.preventDefault(); dropZone.classList.remove("dragging"); });
 }
 dropZone.addEventListener("drop", (event) => importFiles(event.dataTransfer.files));
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => {
+  event.preventDefault();
+  if (!dropZone.contains(event.target)) importFiles(event.dataTransfer.files);
+});
 fileInput.addEventListener("change", () => { importFiles(fileInput.files); fileInput.value = ""; });
 
 $("demo-button").addEventListener("click", () => {
@@ -517,3 +582,40 @@ restorePersisted().then(() => {
     $("demo-button").click();
   }
 });
+
+// Sidebar collapse (persisted) + section scrollspy.
+(function initShell() {
+  const toggle = $("sidebar-toggle");
+  const apply = (collapsed) => {
+    document.body.dataset.sidebar = collapsed ? "collapsed" : "expanded";
+    toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    toggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+  };
+  let collapsed = false;
+  try { collapsed = localStorage.getItem("carrier-bill-dashboard-sidebar") === "collapsed"; } catch { /* storage unavailable */ }
+  apply(collapsed);
+  toggle.addEventListener("click", () => {
+    collapsed = document.body.dataset.sidebar !== "collapsed";
+    apply(collapsed);
+    try { localStorage.setItem("carrier-bill-dashboard-sidebar", collapsed ? "collapsed" : "expanded"); } catch { /* storage unavailable */ }
+  });
+
+  const main = $("main");
+  const links = new Map(
+    [...document.querySelectorAll("[data-section-link]")].map((a) => [a.dataset.sectionLink, a]));
+  const setCurrent = (id) => {
+    for (const [key, link] of links) {
+      if (key === id) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  };
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) setCurrent(entry.target.id);
+    }
+  }, { root: main, rootMargin: "-10% 0px -70% 0px" });
+  for (const id of links.keys()) {
+    const target = document.getElementById(id);
+    if (target) observer.observe(target);
+  }
+})();

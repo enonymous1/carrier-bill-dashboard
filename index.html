@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
   <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.2.4">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.3.0">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored value is the MODE
@@ -40,6 +40,9 @@
 <body>
   <a class="skip-link" href="#main">Skip to dashboard</a>
   <header class="site-header">
+    <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-expanded="true" aria-controls="sidebar" aria-label="Collapse sidebar">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+    </button>
     <a class="brand" href="./">Carrier Bill Dashboard</a>
     <nav class="site-nav" aria-label="Project">
       <a href="#dashboard">Dashboard</a>
@@ -73,6 +76,48 @@
     </div>
   </header>
 
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <section class="panel" aria-labelledby="import-heading">
+        <h2 id="import-heading">Import bills</h2>
+        <div id="import-status" class="import-status" hidden>
+          <p id="import-status-text" role="status" aria-live="polite"></p>
+          <progress id="import-progress" max="100" value="0"></progress>
+        </div>
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button">
+          <p><strong>Drop bill PDFs or a backup JSON here</strong> or click to choose files.</p>
+          <p class="muted">Summary and detailed bills, many at once. Duplicate files are
+          detected by SHA-256 hash and skipped; a summary + detailed pair for the
+          same month merges into one bill.</p>
+          <input id="file-input" type="file" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="demo-button" class="button button-secondary">Load fictional demo data</button>
+          <button type="button" id="backup-button" class="button button-secondary">Download backup (all bills, private)</button>
+          <button type="button" id="restore-button" class="button button-secondary">Restore backup</button>
+          <input id="restore-input" type="file" accept="application/json,.json" hidden>
+          <label class="check"><input type="checkbox" id="remember-toggle"> Remember parsed bills on this device</label>
+          <label class="check"><input type="checkbox" id="mask-toggle" checked> Mask phone numbers</label>
+          <button type="button" id="clear-button" class="button button-secondary" hidden>Clear all data</button>
+        </div>
+        <div id="import-log" class="import-log" aria-live="polite"></div>
+      </section>
+      <nav class="section-nav" aria-label="Dashboard sections">
+        <p class="section-nav-label" aria-hidden="true">Sections</p>
+        <a href="#dashboard" data-section-link="dashboard" data-short="Ov">Overview</a>
+        <a href="#monthly" data-section-link="monthly" data-short="Mo">Monthly charges</a>
+        <a href="#bills" data-section-link="bills" data-short="Bi">Bills in range</a>
+        <a href="#lines" data-section-link="lines" data-short="Li">Breakdown by line</a>
+        <a href="#devices" data-section-link="devices" data-short="De">Breakdown by device</a>
+        <a href="#services" data-section-link="services" data-short="Se">Services &amp; subscriptions</a>
+        <a href="#payments" data-section-link="payments" data-short="Pa">Payments &amp; balances</a>
+        <a href="#usage" data-section-link="usage" data-short="Us">Usage detail</a>
+        <a href="#verification" data-section-link="verification" data-short="Ve">Verification</a>
+        <a href="#export" data-section-link="export" data-short="Ex">Export</a>
+        <a href="#how" data-section-link="how" data-short="Ho">How it works</a>
+      </nav>
+    </aside>
+
   <main id="main">
     <section class="hero">
       <h1>Your phone bills, added up and checked.</h1>
@@ -83,26 +128,6 @@
       <strong>Files never leave this browser.</strong> There is no upload and no account.</p>
     </section>
 
-    <section class="panel" aria-labelledby="import-heading">
-      <h2 id="import-heading">Import bills</h2>
-      <div id="drop-zone" class="drop-zone" tabindex="0" role="button">
-        <p><strong>Drop bill PDFs or a backup JSON here</strong> or click to choose files.</p>
-        <p class="muted">Summary and detailed bills, many at once. Duplicate files are
-        detected by SHA-256 hash and skipped; a summary + detailed pair for the
-        same month merges into one bill.</p>
-        <input id="file-input" type="file" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
-      </div>
-      <div class="toolbar">
-        <button type="button" id="demo-button" class="button button-secondary">Load fictional demo data</button>
-        <button type="button" id="backup-button" class="button button-secondary">Download backup (all bills, private)</button>
-        <button type="button" id="restore-button" class="button button-secondary">Restore backup</button>
-        <input id="restore-input" type="file" accept="application/json,.json" hidden>
-        <label class="check"><input type="checkbox" id="remember-toggle"> Remember parsed bills on this device</label>
-        <label class="check"><input type="checkbox" id="mask-toggle" checked> Mask phone numbers</label>
-        <button type="button" id="clear-button" class="button button-secondary" hidden>Clear all data</button>
-      </div>
-      <div id="import-log" class="import-log" aria-live="polite"></div>
-    </section>
 
     <section id="dashboard" class="panel" aria-labelledby="dashboard-heading" hidden>
       <div class="panel-head">
@@ -116,38 +141,38 @@
         </div>
       </div>
       <div id="summary-cards" class="card-grid"></div>
-      <h3>Monthly charges by category</h3>
+      <h3 id="monthly">Monthly charges by category</h3>
       <div id="trend-chart" class="chart" role="img" tabindex="0" aria-label="Stacked bar chart of monthly charges by category"></div>
       <div id="trend-legend" class="legend"></div>
 
-      <h3>Bills in range</h3>
+      <h3 id="bills">Bills in range</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Bills table"><table id="bills-table"></table></div>
 
-      <h3>Breakdown by line</h3>
+      <h3 id="lines">Breakdown by line</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Lines table"><table id="lines-table"></table></div>
 
-      <h3>Breakdown by device (equipment installments)</h3>
+      <h3 id="devices">Breakdown by device (equipment installments)</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Devices table"><table id="devices-table"></table></div>
       <div id="future-changes"></div>
 
-      <h3>Services &amp; subscriptions</h3>
+      <h3 id="services">Services &amp; subscriptions</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Services table"><table id="services-table"></table></div>
 
-      <h3>Payments &amp; balances</h3>
+      <h3 id="payments">Payments &amp; balances</h3>
       <p class="muted">Bills reference payments; they are not a payment ledger. Each
       “thanks for paying your last bill” line is one observed payment, deduped across
       bills. Missing bill months mean missing payment references.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Payments table"><table id="payments-table"></table></div>
 
-      <h3>Usage detail</h3>
+      <h3 id="usage">Usage detail</h3>
       <div id="usage-summary"></div>
       <div id="usage-heatmap" class="chart" role="img" tabindex="0" aria-label="Heatmap of calls and messages by weekday and hour"></div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Top contacts table"><table id="contacts-table"></table></div>
 
-      <h3>Verification</h3>
+      <h3 id="verification">Verification</h3>
       <div id="verification"></div>
 
-      <h3>Export</h3>
+      <h3 id="export">Export</h3>
       <p class="muted">Range exports below cover the account and months on screen.
       To move machines or add bills later, use <strong>Download backup</strong> above:
       it contains every bill and restores by merging, never replacing. Redacted
@@ -178,13 +203,14 @@
       </ul>
     </section>
   </main>
+  </div>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.2.4 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.3.0 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.2.4"></script>
-  <script type="module" src="assets/js/app.js?v=0.2.4"></script>
+  <script src="assets/js/theme-picker.js?v=0.3.0"></script>
+  <script type="module" src="assets/js/app.js?v=0.3.0"></script>
 </body>
 </html>

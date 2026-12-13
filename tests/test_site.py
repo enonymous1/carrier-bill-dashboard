@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.2.4"' in read("pyproject.toml")
-    assert "v0.2.4" in read("index.html")
-    assert "## 0.2.4" in read("CHANGELOG.md")
+    assert 'version = "0.3.0"' in read("pyproject.toml")
+    assert "v0.3.0" in read("index.html")
+    assert "## 0.3.0" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -134,3 +134,16 @@ def test_external_links_open_new_tab():
             if 'href="http' in tag:
                 assert 'target="_blank"' in tag, (name, tag)
                 assert 'rel="noopener noreferrer"' in tag, (name, tag)
+
+
+def test_shell_layout():
+    text = read("index.html")
+    assert 'class="shell"' in text
+    assert 'class="sidebar"' in text
+    # Import lives in the sidebar, before main content.
+    sidebar_at = text.index('class="sidebar"')
+    import_at = text.index('id="import-heading"')
+    assert sidebar_at < import_at < text.index('<main id="main">')
+    # Every section nav link targets an existing id.
+    for target in re.findall(r'data-section-link="([a-z]+)"', text):
+        assert f'id="{target}"' in text, target
