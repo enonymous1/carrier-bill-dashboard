@@ -444,8 +444,10 @@ function parseRail(railLines, bill) {
 }
 
 const TALK_RE = /^(?:([A-Z][a-z]{2} [0-9]{1,2}) )?([0-9]{1,2}:[0-9]{2} [AP]M) (IN|OUT) (.+?) ([0-9]+) (-|-?\$[0-9,]+\.[0-9]{2})$/;
-const TEXT_RE = /^(?:([A-Z][a-z]{2} [0-9]{1,2}) )?([0-9]{1,2}:[0-9]{2} [AP]M) (IN|OUT) (.+?) (TXT|PIC)(?: (-|-?\$[0-9,]+\.[0-9]{2}))?$/;
-const DATA_RE = /^(?:([A-Z][a-z]{2} [0-9]{1,2}) )?(.+?) - - ([0-9,]+\.[0-9]{4}) (-|-?\$[0-9,]+\.[0-9]{2})$/;
+const TEXT_RE = /^(?:([A-Z][a-z]{2} [0-9]{1,2}) )?([0-9]{1,2}:[0-9]{2} [AP]M) (IN|OUT) (.+?) (TXT|PIC|RTXT)(?: (-|-?\$[0-9,]+\.[0-9]{2}))?$/;
+// Data rows: "Dec 07 Mobile Internet - - 12.1625 -" domestic, and
+// roaming "Dec 26 Web Access Canada R 9.3717 -" (service, place, R).
+const DATA_RE = /^(?:([A-Z][a-z]{2} [0-9]{1,2}) )?(.+?) (?:- -|[A-Z][A-Za-z ]* R) ([0-9,]+\.[0-9]{4}) (-|-?\$[0-9,]+\.[0-9]{2})$/;
 
 function parseUsageAppendix(pages, frontCount, bill) {
   bill.usageDetail = [];

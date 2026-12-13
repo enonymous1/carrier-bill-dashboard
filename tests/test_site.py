@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.3.7"' in read("pyproject.toml")
-    assert "v0.3.7" in read("index.html")
-    assert "## 0.3.7" in read("CHANGELOG.md")
+    assert 'version = "0.3.8"' in read("pyproject.toml")
+    assert "v0.3.8" in read("index.html")
+    assert "## 0.3.8" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():

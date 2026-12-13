@@ -106,8 +106,15 @@ export function verifyBill(bill) {
     }
   }
   if (rows.length && usage.talkMinutes != null) {
-    const mins = rows.filter((r) => r.section === "TALK").reduce((a, r) => a + (r.minutes ?? 0), 0);
-    checks.push(check("usage-talk-total", "Appendix talk minutes match YOU USED", mins === usage.talkMinutes ? "pass" : "fail", usage.talkMinutes, mins));
+    const talk = rows.filter((r) => r.section === "TALK");
+    const mins = talk.reduce((a, r) => a + (r.minutes ?? 0), 0);
+    // YOU USED excludes Directory Assistance minutes (Dec 2024: 7,
+    // Feb 2025: 6 — exactly the gap both times).
+    const dirAsst = talk.filter((r) => /^Dir Asst/.test(r.description ?? ""))
+      .reduce((a, r) => a + (r.minutes ?? 0), 0);
+    checks.push(check("usage-talk-total", "Appendix talk minutes match YOU USED",
+      mins - dirAsst === usage.talkMinutes ? "pass" : "fail", usage.talkMinutes, mins - dirAsst,
+      dirAsst ? `Excludes ${dirAsst} Directory Assistance minutes, which YOU USED does not count.` : undefined));
   }
   if (rows.length && usage.messages != null) {
     const msgs = rows.filter((r) => r.section === "TEXT").length;

@@ -239,3 +239,31 @@ test("paidBy attributes method only on AutoPay match, credits separate", () => {
   assert.equal(shaped.totalCreditsCents, 10000);
   assert.equal(shaped.rows[1].status, "Latest bill — payment not yet referenced");
 });
+
+test("appendix roaming rows parse, Dir Asst excluded from YOU USED", () => {
+  const pages = fictionalBillPages();
+  const appendix = page([
+    [18, 72, "APPENDIX_BEGIN USAGE DETAILS"],
+    [18, 100, "(555) 010-1001"],
+    [18, 120, "TALK"],
+    [18, 140, "Jan 05 9:00 AM OUT 411 Dir Asst - 7 -"],
+    [18, 160, "Jan 06 9:00 AM OUT (555) 010-1002 to Example/VA - 300 -"],
+    [18, 180, "Totals 307 $0.00"],
+    [18, 200, "TEXT"],
+    [18, 220, "Jan 05 9:00 AM IN 2939 RTXT -"],
+    [18, 240, "Totals $0.00"],
+    [18, 260, "DATA"],
+    [18, 280, "Jan 05 Mobile Internet - - 10.0000 -"],
+    [18, 300, "Jan 06 Web Access Canada R 2.5000 -"],
+    [18, 320, "Totals 12.5000 $0.00"],
+  ]);
+  pages.splice(3, 0, appendix);
+  const bill = parseBill(pages, { fileName: "fictional-detailed.pdf" });
+  assert.equal(bill.kind, "detailed");
+  const data = bill.usageDetail.filter((r) => r.section === "DATA");
+  assert.equal(data.length, 2);
+  assert.equal(data[1].mb, 2.5);
+  assert.equal(bill.usageDetail.filter((r) => r.section === "TEXT").length, 1);
+  const talkCheck = verifyBill(bill).find((c) => c.id === "usage-talk-total");
+  assert.equal(talkCheck.status, "pass");
+});

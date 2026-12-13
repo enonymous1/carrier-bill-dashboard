@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.8 — 2026-12-13
+
+- Usage appendix roaming rows parse: data "Web Access Canada R"
+  rows and RTXT roaming texts were dropped (Dec 2024: 4 fails).
+- Talk tie-out excludes Directory Assistance minutes, which the
+  YOU USED total does not count (Dec 2024: 7, Feb 2025: 6).
+
 ## 0.3.7 — 2026-12-13
 
 - Verification rows are color-coded at a glance: red left border +
