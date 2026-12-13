@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1 — 2026-12-13
+
+- Section nav gets inline SVG icons (overview grid, monthly bars,
+  bills file, lines phone, devices phone-outline, services layers,
+  payments card, usage pulse, verification shield-check, export
+  download, how-it-works help). Expanded sidebar shows icon +
+  label; the collapsed rail shows icons only with title tooltips,
+  replacing the two-letter monograms.
+- Import status honesty: the "hashing" label no longer covers
+  parser load/open (new "opening … in the PDF parser" stage),
+  elapsed seconds tick in the status after 3s so a slow import
+  never looks hung, the vendored parser preloads at idle, and a
+  60s watchdog reports a wedged parser instead of hanging.
+
 ## 0.3.0 — 2026-12-13
 
 - AdminLTE-style shell (adapted in own CSS, no framework import):

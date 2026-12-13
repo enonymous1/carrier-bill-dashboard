@@ -34,11 +34,16 @@ function phoneLabel(phone) {
   return $("mask-toggle").checked ? maskPhone(phone) : phone;
 }
 
+let importStartedAt = 0;
+let importTimer = null;
+let importStatusBase = "";
 function setImportStatus(text, fraction, stateClass) {
   const box = $("import-status");
   box.hidden = false;
   box.className = `import-status${stateClass ? ` ${stateClass}` : ""}`;
-  $("import-status-text").textContent = text;
+  importStatusBase = text;
+  const elapsed = importStartedAt ? Math.floor((Date.now() - importStartedAt) / 1000) : 0;
+  $("import-status-text").textContent = elapsed >= 3 ? `${text} (${elapsed}s)` : text;
   const bar = $("import-progress");
   if (fraction == null) bar.removeAttribute("value");
   else bar.value = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
@@ -69,7 +74,11 @@ async function loadPdfjs() {
 
 async function pdfToPages(buffer, onPage) {
   const pdfjs = await loadPdfjs();
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+  const doc = await Promise.race([
+    pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise,
+    new Promise((_, reject) => setTimeout(
+      () => reject(new Error("PDF parser did not respond within 60 seconds")), 60000)),
+  ]);
   const pages = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -101,6 +110,12 @@ async function importFiles(files) {
   // so progress/success goes in the status box at the top.
   if (document.body.dataset.sidebar === "collapsed") $("sidebar-toggle").click();
   $("drop-zone").classList.add("busy");
+  importStartedAt = Date.now();
+  clearInterval(importTimer);
+  importTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - importStartedAt) / 1000);
+    if (elapsed >= 3) $("import-status-text").textContent = `${importStatusBase} (${elapsed}s)`;
+  }, 1000);
   setImportStatus(`Received ${all.length} file(s) — starting import…`, 0);
   let imported = 0;
   let skipped = 0;
@@ -148,6 +163,7 @@ async function importFiles(files) {
           setImportStatus(`File ${index + 1} of ${pdfs.length}: ${file.name} already imported, skipped.`, base + span);
           continue;
         }
+        setImportStatus(`File ${index + 1} of ${pdfs.length}: opening ${file.name} in the PDF parser…`, base + span * 0.15);
         const pages = await pdfToPages(buffer, (page, total) => {
           setImportStatus(
             `File ${index + 1} of ${pdfs.length}: parsing ${file.name} — page ${page} of ${total}…`,
@@ -198,6 +214,8 @@ async function importFiles(files) {
       parts.length ? `Done: ${parts.join(", ")}.` : "Nothing was imported — see the import log below.",
       1, failed && !imported ? "failed" : "done");
   } finally {
+    clearInterval(importTimer);
+    importStartedAt = 0;
     $("drop-zone").classList.remove("busy");
   }
 }
@@ -619,3 +637,8 @@ restorePersisted().then(() => {
     if (target) observer.observe(target);
   }
 })();
+
+// Warm the vendored PDF parser during idle time; first import then
+// starts parsing immediately instead of downloading ~2.5 MB first.
+if ("requestIdleCallback" in window) requestIdleCallback(() => loadPdfjs(), { timeout: 4000 });
+else setTimeout(() => loadPdfjs(), 1500);

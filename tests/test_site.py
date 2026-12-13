@@ -73,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.3.0"' in read("pyproject.toml")
-    assert "v0.3.0" in read("index.html")
-    assert "## 0.3.0" in read("CHANGELOG.md")
+    assert 'version = "0.3.1"' in read("pyproject.toml")
+    assert "v0.3.1" in read("index.html")
+    assert "## 0.3.1" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -147,3 +147,9 @@ def test_shell_layout():
     # Every section nav link targets an existing id.
     for target in re.findall(r'data-section-link="([a-z]+)"', text):
         assert f'id="{target}"' in text, target
+
+
+def test_section_nav_icons():
+    text = read("index.html")
+    assert text.count('class="nav-icon"') == 11
+    assert "data-short" not in text
