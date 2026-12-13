@@ -83,6 +83,7 @@ in shipped code.
 
 ```text
 node --test tests/core.test.mjs     # parser/verify/metrics core tests
+npx --yes typescript@7.0.2 -p tsconfig.json  # JSDoc type-check, no emit
 python -m pytest                    # site structure tests
 python tools/check_site.py          # links, CSP hash, no-real-data guard
 python tools/build_site.py          # stage publishable files into _site/
@@ -90,8 +91,12 @@ python tools/capture_screenshots.py # four-shot set from demo data
 ```
 
 Core logic lives in dependency-free ES modules under `assets/js/core/`
-(`parse`, `verify`, `metrics`, `demo`); `assets/js/app.js` is the thin UI
-shell. See `docs/workflows.md` for the GitHub Actions setup.
+(`parse`, `verify`, `metrics`, `demo`, `backup`); `assets/js/app.js` is
+the thin UI shell. The core is type-checked via JSDoc against
+`assets/js/core/types.d.ts` (`tsc --checkJs`, strict null checks, no
+emit) so the site stays zero-build vanilla JS while field-name typos
+across parse/verify/metrics/backup fail CI. See `docs/workflows.md`
+for the GitHub Actions setup.
 
 ## License
 

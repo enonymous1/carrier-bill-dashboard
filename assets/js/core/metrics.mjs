@@ -4,6 +4,7 @@
 import { sumCents, monthKey, addMonths } from "./money.mjs";
 import { maskPhone, maskAccount } from "./lines.mjs";
 
+/** @param {import("./types").Bill[]} bills @returns {{ bills: import("./types").Bill[], conflicts: { key: string, kept: import("./types").Bill, rejected: import("./types").Bill }[] }} */
 export function mergeBills(bills) {
   // Same account + sort month: a Detailed bill supersedes its Summary twin
   // (same front section, plus the usage appendix). Exact duplicates by
@@ -32,6 +33,7 @@ export function mergeBills(bills) {
   return { bills: merged, conflicts };
 }
 
+/** @param {import("./types").Bill[]} bills @returns {Map<string, import("./types").Bill[]>} */
 export function groupByAccount(bills) {
   const groups = new Map();
   for (const bill of bills) {
@@ -41,13 +43,15 @@ export function groupByAccount(bills) {
   return groups;
 }
 
+/** @param {import("./types").Bill[]} bills @param {string | null} fromKey @param {string | null} toKey @returns {import("./types").Bill[]} */
 export function filterRange(bills, fromKey, toKey) {
   return bills.filter((b) => {
-    const k = monthKey(b.sortDate);
+    const k = monthKey(b.sortDate) ?? "";
     return (!fromKey || k >= fromKey) && (!toKey || k <= toKey);
   });
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function summarize(bills) {
   const currents = bills.map((b) => b.currentChargesCents).filter((v) => v != null);
   const sorted = [...currents].sort((a, b) => a - b);
@@ -77,6 +81,7 @@ export function summarize(bills) {
   };
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function byLine(bills) {
   const map = new Map();
   for (const bill of bills) {
@@ -102,6 +107,7 @@ export function byLine(bills) {
     .sort((a, b) => b.total - a.total);
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function byDevice(bills) {
   const map = new Map();
   for (const bill of bills) {
@@ -116,7 +122,7 @@ export function byDevice(bills) {
       row.netCents += e.netCents ?? 0;
       row.installmentCents += e.installmentCents ?? 0;
       row.promoCreditCents += e.promoCreditCents ?? 0;
-      if (!row.latestBill || bill.sortDate >= row.latestBill) { row.latest = e; row.latestBill = bill.sortDate; }
+      if (!row.latestBill || (bill.sortDate ?? "") >= row.latestBill) { row.latest = e; row.latestBill = bill.sortDate; }
     }
   }
   return [...map.values()].map((r) => {
@@ -130,6 +136,7 @@ export function byDevice(bills) {
   }).sort((a, b) => b.netCents - a.netCents);
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function byService(bills) {
   // Recurring service/subscription inventory from detailed charge items.
   const map = new Map();
@@ -154,6 +161,7 @@ export function byService(bills) {
     .sort((a, b) => b.totalCents - a.totalCents);
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function paymentEvents(bills) {
   // Bills only reference payments; they are not a payment ledger. Each
   // "thanks for paying your last bill of $X on <date>" is one observed
@@ -182,12 +190,13 @@ export function paymentEvents(bills) {
     }
     if ((bill.balanceForwardCents ?? 0) !== 0) {
       push({ kind: "balance-forward", date: bill.sortDate, cents: bill.balanceForwardCents,
-        detail: bill.balanceForwardCents > 0 ? "Past due carried into this bill" : "Credit carried into this bill" });
+        detail: (bill.balanceForwardCents ?? 0) > 0 ? "Past due carried into this bill" : "Credit carried into this bill" });
     }
   }
   return events.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function usageAggregates(bills) {
   const rows = bills.flatMap((b) => b.usageDetail ?? []);
   const contacts = new Map();
@@ -227,6 +236,7 @@ export function usageAggregates(bills) {
   };
 }
 
+/** @param {import("./types").Bill[]} bills */
 export function knownFutureChanges(bills) {
   // Only changes whose dates are printed on the bills: equipment payoff /
   // promo end. Anything else would be a forecast, and is not claimed.
@@ -251,6 +261,7 @@ function toCsv(headers, rows) {
   return [headers.join(","), ...rows.map((r) => r.map(csvEscape).join(","))].join("\n") + "\n";
 }
 
+/** @param {import("./types").Bill[]} bills @param {string} kind @param {{ redacted?: boolean }} [options] @returns {string} */
 export function exportCsv(bills, kind, { redacted = true } = {}) {
   const phone = (p) => (redacted ? maskPhone(p) : p ?? "");
   if (kind === "bills") {
@@ -299,6 +310,7 @@ export function exportCsv(bills, kind, { redacted = true } = {}) {
   throw new Error(`Unknown export kind: ${kind}`);
 }
 
+/** @param {import("./types").Bill[]} bills @param {{ redacted?: boolean }} [options] @returns {string} */
 export function exportJson(bills, { redacted = true } = {}) {
   const clone = JSON.parse(JSON.stringify(bills));
   if (redacted) {

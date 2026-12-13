@@ -9,6 +9,7 @@
 export const BACKUP_FORMAT = "carrier-bill-dashboard-backup";
 export const BACKUP_VERSION = 1;
 
+/** @param {import("./types").Bill[]} bills @param {string[]} [hashes] @returns {string} */
 export function exportBackup(bills, hashes = []) {
   const allHashes = new Set(hashes);
   for (const bill of bills) {
@@ -49,6 +50,7 @@ function validateBill(bill, index, errors) {
   return true;
 }
 
+/** @param {string} text @returns {{ ok: true, bills: import("./types").Bill[], hashes: string[], errors: string[], exportedAt: string | null } | { ok: false, reason: string }} */
 export function parseBackup(text) {
   let data;
   try {

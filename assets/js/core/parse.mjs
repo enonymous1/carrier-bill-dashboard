@@ -52,6 +52,7 @@ function trailingAmount(text) {
   return { cents: last.cents, label: text.slice(0, last.index).trim() };
 }
 
+/** @param {import("./types").PdfPage[]} pages @returns {import("./types").BillKind | null} */
 export function detectKind(pages) {
   const all = pages.map(pageText).join("\n");
   if (!/T-Mobile/.test(all) || !/TOTAL DUE/.test(all)) return null;
@@ -68,6 +69,7 @@ function frontPageCount(pages) {
 
 function parseHeader(pages, warnings) {
   const lines = linesInColumn(pages[0], 1, 360, 612);
+  /** @type {{ era: import("./types").BillEra | null, account: string | null, periodStart: string | null, periodEnd: string | null, issueDate: string | null, pageCount: number | null }} */
   const header = { era: null, account: null, periodStart: null, periodEnd: null, issueDate: null, pageCount: null };
   for (const line of lines) {
     const range = line.text.match(/([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}) - ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
@@ -125,7 +127,7 @@ function parsePageOne(pages, bill) {
 
   const paid = text.match(/Thanks for paying your last bill of (-?\$[0-9,]+\.[0-9]{2})/);
   if (paid) {
-    const after = text.slice(paid.index, paid.index + 220);
+    const after = text.slice(paid.index ?? 0, (paid.index ?? 0) + 220);
     const paidOn = after.match(/\bon ([A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4})/);
     bill.lastBill = { amountCents: parseMoney(paid[1]), paidCents: parseMoney(paid[1]), paidDate: paidOn ? parseBillDate(paidOn[1]) : null };
   }
@@ -192,6 +194,7 @@ function parseSummaryTable(mainLines, bill, warnings) {
       bill.summaryTotals = charges;
       continue;
     }
+    /** @type {string | null} */
     let type = null;
     let label = labelPart;
     for (const t of SUMMARY_TYPES) {
@@ -225,11 +228,16 @@ function parseDetailedCharges(mainLines, bill) {
   bill.taxesFees = { additional: [], included: [] };
   if (start < 0) return;
 
+  /** @type {string | null} */
   let section = null;
+  /** @type {import("./types").Category | null} */
   let category = null;
+  /** @type {any} */
   let lastItem = null;
+  /** @type {any} */
   let lastEquipment = null;
   let inTaxBreakdown = false;
+  /** @type {"included" | "additional" | null} */
   let taxBucket = null;
 
   const CATEGORY_OF = {
@@ -264,9 +272,9 @@ function parseDetailedCharges(mainLines, bill) {
     const head = headingOf(text);
     if (head) {
       section = head.heading;
-      category = section === "TAXES & FEES" && category === "oneTime" ? "oneTime" : (CATEGORY_OF[section] ?? category);
-      if (head.amountCents != null && ["PLANS", "EQUIPMENT", "SERVICES", "ONE-TIME CHARGES"].includes(section)) {
-        bill.sectionTotals[section] = { cents: head.amountCents, page: line.page };
+      category = section === "TAXES & FEES" && category === "oneTime" ? "oneTime" : (CATEGORY_OF[section ?? ""] ?? category);
+      if (head.amountCents != null && ["PLANS", "EQUIPMENT", "SERVICES", "ONE-TIME CHARGES"].includes(section ?? "")) {
+        bill.sectionTotals[section ?? ""] = { cents: head.amountCents, page: line.page };
       }
       lastItem = null;
       continue;
@@ -365,6 +373,7 @@ function parseDetailedCharges(mainLines, bill) {
 function parseRail(railLines, bill) {
   bill.savings = { totalCents: null, parts: {} };
   bill.usageSummary = { totalGB: null, perLine: [], talkMinutes: null, messages: null };
+  /** @type {string | null} */
   let mode = null;
   const SAVING_LABELS = {
     "AutoPay discounts": "autopay",
@@ -534,11 +543,13 @@ function resolveUsageDates(bill) {
   }
 }
 
+/** @param {import("./types").PdfPage[]} pages @param {import("./types").BillSource} [source] @returns {import("./types").ParseResult} */
 export function parseBill(pages, source = {}) {
   const warnings = [];
   const kind = detectKind(pages);
   if (!kind) return { ok: false, reason: "Not recognized as a T-Mobile bill (no TOTAL DUE anchor).", warnings };
   const header = parseHeader(pages, warnings);
+  /** @type {any} Mutable builder; shape is import("./types").Bill when returned. */
   const bill = {
     ok: true,
     kind,

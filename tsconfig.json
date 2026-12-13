@@ -1,0 +1,17 @@
+{
+  // Type-check the vanilla JS core via JSDoc. No emit, no build step:
+  // the shipped site stays zero-build; this only gates CI.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["assets/js/core/**/*.mjs", "assets/js/core/**/*.d.ts"]
+}

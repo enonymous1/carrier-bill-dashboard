@@ -4,6 +4,7 @@
 // from a test fixture. A flat text dump interleaves the bills' columns, so
 // every parse starts from lines rebuilt inside an x-range (a column).
 
+/** @param {import("./types").PdfPage} page @param {number} pageNumber @param {number} xMin @param {number} xMax @returns {import("./types").TextLine[]} */
 export function linesInColumn(page, pageNumber, xMin, xMax) {
   const items = page.items
     .filter((it) => it.str.trim() !== "" && it.x >= xMin && it.x < xMax)
@@ -33,23 +34,27 @@ export function linesInColumn(page, pageNumber, xMin, xMax) {
   return lines.filter((l) => l.text !== "");
 }
 
+/** @param {import("./types").PdfPage} page @returns {string} */
 export function pageText(page) {
   return page.items.map((i) => i.str).join(" ");
 }
 
 export const PHONE_RE = /\(([0-9]{3})\) ([0-9]{3})-([0-9]{4})/;
 
+/** @param {string} text @returns {string | null} */
 export function normalizePhone(text) {
   const m = String(text).match(PHONE_RE);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : null;
 }
 
+/** @param {string | null | undefined} phone @returns {string} */
 export function maskPhone(phone) {
   if (!phone) return "—";
   const digits = phone.replace(/[^0-9]/g, "");
   return digits.length >= 4 ? `•••-${digits.slice(-4)}` : phone;
 }
 
+/** @param {string | null | undefined} account @returns {string} */
 export function maskAccount(account) {
   if (!account) return "—";
   return account.length > 4 ? `••••${account.slice(-4)}` : account;

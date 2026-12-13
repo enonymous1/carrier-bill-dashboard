@@ -2,6 +2,7 @@
 // it exists so the dashboard is explorable before any real bill is dropped
 // in, and so screenshots never show real data.
 
+/** @returns {import("./types").Bill[]} */
 export function demoBills() {
   const bills = [];
   const phones = ["(555) 010-1001", "(555) 010-1002", "(555) 010-1003"];

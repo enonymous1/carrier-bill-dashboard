@@ -42,7 +42,9 @@ def build(root: Path, output: Path) -> list[Path]:
         shutil.copy2(root / name, output / name)
         staged.append(Path(name))
     for name in SITE_DIRS:
-        shutil.copytree(root / name, output / name)
+        # Type declarations are CI-only; never ship them to visitors.
+        shutil.copytree(root / name, output / name,
+                        ignore=shutil.ignore_patterns("*.d.ts"))
         staged.extend(
             path.relative_to(output)
             for path in sorted((output / name).rglob("*"))

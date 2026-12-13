@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 — 2026-12-13
+
+- JSDoc types + `tsc --checkJs` gate (strict null checks, pinned
+  TypeScript in CI, no emit, no build step). Core data model lives
+  in `assets/js/core/types.d.ts` (CI-only, excluded from the staged
+  site); exported core functions are annotated. The gate caught real
+  shape mismatches on first run (findMoney return shape, nullable
+  bill fields, parseBill rejection union, usage-section amount).
+
 ## 0.2.2 — 2026-12-13
 
 - Simplified to Slate-only, picker-only Light/Dark/Auto. The

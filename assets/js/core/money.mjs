@@ -1,5 +1,6 @@
 // Money is integer cents everywhere. Floats never touch amounts.
 
+/** @param {string} text @returns {number | null} cents */
 export function parseMoney(text) {
   if (text == null) return null;
   const m = String(text).trim().match(/^(-?)\$([0-9][0-9,]*)\.([0-9]{2})$/);
@@ -10,6 +11,7 @@ export function parseMoney(text) {
 
 export const MONEY_RE = /-?\$[0-9][0-9,]*\.[0-9]{2}/g;
 
+/** @param {string} text @returns {{ text: string, cents: number, index: number }[]} */
 export function findMoney(text) {
   const out = [];
   for (const m of String(text).matchAll(MONEY_RE)) {
@@ -18,6 +20,7 @@ export function findMoney(text) {
   return out;
 }
 
+/** @param {number | null | undefined} cents @param {{ sign?: boolean }} [options] @returns {string} */
 export function formatMoney(cents, { sign = false } = {}) {
   if (cents == null || Number.isNaN(cents)) return "—";
   const neg = cents < 0;
@@ -28,8 +31,9 @@ export function formatMoney(cents, { sign = false } = {}) {
   return sign && cents > 0 ? `+${body}` : body;
 }
 
+/** @param {(number | null | undefined)[]} values @returns {number} */
 export function sumCents(values) {
-  return values.reduce((a, v) => a + (v ?? 0), 0);
+  return values.reduce((/** @type {number} */ a, v) => a + (v ?? 0), 0);
 }
 
 const MONTHS = {
@@ -37,6 +41,7 @@ const MONTHS = {
   Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
 };
 
+/** @param {string} text @returns {string | null} ISO date */
 export function parseBillDate(text) {
   // "Oct 28, 2021" -> "2021-10-28"
   const m = String(text).match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* ([0-9]{1,2}), ([0-9]{4})/);
@@ -45,6 +50,7 @@ export function parseBillDate(text) {
   return d.toISOString().slice(0, 10);
 }
 
+/** @param {string} text @param {number} yearHint @returns {string | null} ISO date */
 export function parseShortDate(text, yearHint) {
   // "Sep 08" with a year hint; caller fixes Dec->Jan rollover.
   const m = String(text).match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* ([0-9]{1,2})/);
@@ -53,22 +59,26 @@ export function parseShortDate(text, yearHint) {
   return d.toISOString().slice(0, 10);
 }
 
+/** @param {string} isoDate @param {number} months @returns {string} ISO date */
 export function addMonths(isoDate, months) {
   const [y, m, d] = isoDate.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1 + months, d));
   return dt.toISOString().slice(0, 10);
 }
 
+/** @param {string | null | undefined} isoDate @returns {string | null} YYYY-MM */
 export function monthKey(isoDate) {
   return isoDate ? isoDate.slice(0, 7) : null;
 }
 
+/** @param {string} aKey @param {string} bKey @returns {number} months from a to b */
 export function monthDiff(aKey, bKey) {
   const [ay, am] = aKey.split("-").map(Number);
   const [by, bm] = bKey.split("-").map(Number);
   return (by - ay) * 12 + (bm - am);
 }
 
+/** @param {string | null | undefined} isoDate @returns {string} */
 export function formatDate(isoDate) {
   if (!isoDate) return "—";
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -76,6 +86,7 @@ export function formatDate(isoDate) {
   return `${names[m - 1]} ${d}, ${y}`;
 }
 
+/** @param {string} key YYYY-MM @returns {string} */
 export function formatMonth(key) {
   if (!key) return "—";
   const [y, m] = key.split("-").map(Number);

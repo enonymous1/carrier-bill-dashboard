@@ -13,6 +13,7 @@ function moneyCheck(id, label, expected, actual, detail = "") {
   return check(id, label, expected === actual ? "pass" : "fail", expected, actual, detail);
 }
 
+/** @param {import("./types").Bill} bill @returns {import("./types").Check[]} */
 export function verifyBill(bill) {
   const checks = [];
   const cats = bill.categories ?? {};
@@ -45,11 +46,11 @@ export function verifyBill(bill) {
   if (bill.currentChargesNarrativeCents != null) {
     checks.push(moneyCheck("current-narrative", "Regular-charges narrative matches current charges", bill.currentChargesNarrativeCents, bill.currentChargesCents));
   }
-  const savings = bill.savings ?? {};
+  const savings = bill.savings ?? { totalCents: null, parts: {} };
   if (savings.totalCents != null) {
     checks.push(moneyCheck("savings-sum", "YOU SAVED parts sum to savings total", savings.totalCents, sumCents(Object.values(savings.parts ?? {}))));
   }
-  const usage = bill.usageSummary ?? {};
+  const usage = bill.usageSummary ?? { totalGB: null, perLine: [], talkMinutes: null, messages: null };
   if (usage.totalGB != null && usage.perLine?.length) {
     const sum = usage.perLine.reduce((a, p) => a + p.gb, 0);
     checks.push(check("gb-sum", "Per-line GB sums to YOU USED total",
@@ -90,11 +91,11 @@ export function verifyBill(bill) {
     const mine = rows.filter((r) => r.phone === total.phone && r.section === total.section);
     if (total.section === "TALK" && total.amount != null) {
       checks.push(check(`usage-talk-${total.phone}`, `Talk minutes tie out (${total.phone})`,
-        mine.reduce((a, r) => a + r.minutes, 0) === total.amount ? "pass" : "fail",
-        total.amount, mine.reduce((a, r) => a + r.minutes, 0)));
+        mine.reduce((a, r) => a + (r.minutes ?? 0), 0) === total.amount ? "pass" : "fail",
+        total.amount, mine.reduce((a, r) => a + (r.minutes ?? 0), 0)));
     }
     if (total.section === "DATA" && total.amount != null) {
-      const mb = mine.reduce((a, r) => a + r.mb, 0);
+      const mb = mine.reduce((a, r) => a + (r.mb ?? 0), 0);
       checks.push(check(`usage-data-${total.phone}`, `Data MB ties out (${total.phone})`,
         Math.abs(mb - total.amount) < 0.01 ? "pass" : "fail",
         total.amount, Math.round(mb * 10000) / 10000));
@@ -105,7 +106,7 @@ export function verifyBill(bill) {
     }
   }
   if (rows.length && usage.talkMinutes != null) {
-    const mins = rows.filter((r) => r.section === "TALK").reduce((a, r) => a + r.minutes, 0);
+    const mins = rows.filter((r) => r.section === "TALK").reduce((a, r) => a + (r.minutes ?? 0), 0);
     checks.push(check("usage-talk-total", "Appendix talk minutes match YOU USED", mins === usage.talkMinutes ? "pass" : "fail", usage.talkMinutes, mins));
   }
   if (rows.length && usage.messages != null) {
@@ -115,13 +116,14 @@ export function verifyBill(bill) {
   return checks;
 }
 
+/** @param {import("./types").Bill[]} bills @returns {import("./types").Check[]} */
 export function verifyHistory(bills) {
   // bills: one account, sorted by sortDate, merged summary+detailed.
   const findings = [];
   for (let i = 1; i < bills.length; i++) {
     const prev = bills[i - 1];
     const cur = bills[i];
-    const gap = monthDiff(monthKey(prev.sortDate), monthKey(cur.sortDate));
+    const gap = monthDiff(monthKey(prev.sortDate) ?? "", monthKey(cur.sortDate) ?? "");
     if (gap > 1) {
       findings.push({ kind: "gap", severity: "warn", bill: cur,
         text: `${gap - 1} missing bill month(s) between ${monthKey(prev.sortDate)} and ${monthKey(cur.sortDate)}.` });
@@ -158,6 +160,7 @@ export function verifyHistory(bills) {
         findings.push({ kind: "line-added", severity: "info", bill: cur, text: `Line ${phone} (${line.type}) first appears.` });
       } else {
         const before = prevLines.get(phone);
+        if (!before) continue;
         if (line.status && line.status !== before.status) {
           findings.push({ kind: "line-status", severity: "info", bill: cur, text: `Line ${phone} status: ${line.status}.` });
         }

@@ -37,3 +37,7 @@ jobs:
           for f in assets/js/core/*.mjs; do node --check "$f"; done
       - name: JavaScript core tests
         run: node --test tests/core.test.mjs
+      - name: Type-check core (JSDoc, no build step)
+        # Pinned like ruff/pytest; npx fetches it, nothing is vendored
+        # and the shipped site stays zero-build vanilla JS.
+        run: npx --yes typescript@7.0.2 --project tsconfig.json

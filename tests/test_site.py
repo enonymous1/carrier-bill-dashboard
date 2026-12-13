@@ -61,6 +61,7 @@ def test_build_allowlist(tmp_path):
     assert "assets/vendor/pdf.min.mjs" in names
     assert "assets/vendor/pdf.worker.min.mjs" in names
     assert not any(name.startswith(("tools/", "tests/", ".github/")) for name in names)
+    assert not any(name.endswith(".d.ts") for name in names)  # types are CI-only
 
 
 def test_readme_screenshots_exist():
@@ -72,9 +73,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.2.2"' in read("pyproject.toml")
-    assert "v0.2.2" in read("index.html")
-    assert "## 0.2.2" in read("CHANGELOG.md")
+    assert 'version = "0.2.3"' in read("pyproject.toml")
+    assert "v0.2.3" in read("index.html")
+    assert "## 0.2.3" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
