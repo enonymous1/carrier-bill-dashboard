@@ -210,7 +210,7 @@ export function paidBy(bills) {
     // Next bill on the SAME account (combined view mixes accounts).
     const next = sorted.slice(i + 1).find((b) => b.account === bill.account);
     const consecutive = Boolean(next) && monthDiff(monthKey(bill.sortDate) ?? "", monthKey(next?.sortDate) ?? "") === 1;
-    const ref = consecutive ? next.lastBill : null;
+    const ref = consecutive && next ? next.lastBill : null;
     const paidCents = ref?.paidCents ?? null;
     const creditsCents = ref?.creditsCents ?? null;
     const applied = (paidCents ?? 0) + (creditsCents ?? 0);

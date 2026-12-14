@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 — 2026-12-13
+
+- tsc null-guard fix in paidBy same-account matching.
+
 ## 0.5.0 — 2026-12-13
 
 - All accounts combined view in the Account selector (shown
