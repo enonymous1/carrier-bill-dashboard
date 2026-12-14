@@ -299,19 +299,36 @@ async function restorePersisted() {
   } catch { /* fresh start */ }
 }
 
+const ALL_ACCOUNTS = "__all__";
+
+function accountBills() {
+  if (state.account === ALL_ACCOUNTS) {
+    return [...state.bills].sort((a, b) => ((a.sortDate ?? "") < (b.sortDate ?? "") ? -1 : 1));
+  }
+  return groupByAccount(state.bills).get(state.account) ?? [];
+}
+
 function syncAccountSelect() {
   const groups = groupByAccount(state.bills);
   const select = $("account-select");
   select.innerHTML = "";
+  if (groups.size > 1) {
+    const opt = document.createElement("option");
+    opt.value = ALL_ACCOUNTS;
+    opt.textContent = `All accounts combined (${state.bills.length} bills)`;
+    select.append(opt);
+  }
   for (const [account, bills] of groups) {
     const opt = document.createElement("option");
     opt.value = account;
     opt.textContent = `${maskAccount(account)} (${bills.length} bills)`;
     select.append(opt);
   }
-  if (!groups.has(state.account)) state.account = [...groups.keys()][0] ?? null;
+  if (state.account !== ALL_ACCOUNTS && !groups.has(state.account)) {
+    state.account = [...groups.keys()][0] ?? null;
+  }
   select.value = state.account ?? "";
-  const bills = groups.get(state.account) ?? [];
+  const bills = accountBills();
   if (bills.length) {
     $("range-from").value = monthKey(bills[0].sortDate);
     $("range-to").value = monthKey(bills[bills.length - 1].sortDate);
@@ -321,8 +338,7 @@ function syncAccountSelect() {
 }
 
 function currentBills() {
-  const groups = groupByAccount(state.bills);
-  return filterRange(groups.get(state.account) ?? [], state.from, state.to);
+  return filterRange(accountBills(), state.from, state.to);
 }
 
 function table(el, headers, rows, footer = null, options = {}) {
@@ -462,14 +478,15 @@ function render() {
 
   renderTrend(bills);
 
+  const combined = state.account === ALL_ACCOUNTS;
   table($("bills-table"),
-    ["Bill month", "Kind", "Due", "Total due", "Current charges", "Balance fwd", "Plans", "Equipment", "Services", "One-time", "Saved", "Data"],
-    bills.map((b) => [esc(formatMonth(monthKey(b.sortDate))), esc(b.kind), esc(formatDate(b.dueDate)),
+    ["Bill month", ...(combined ? ["Account"] : []), "Kind", "Due", "Total due", "Current charges", "Balance fwd", "Plans", "Equipment", "Services", "One-time", "Saved", "Data"],
+    bills.map((b) => [esc(formatMonth(monthKey(b.sortDate))), ...(combined ? [esc(maskAccount(b.account))] : []), esc(b.kind), esc(formatDate(b.dueDate)),
       money(b.totalDueCents), money(b.currentChargesCents), money(b.balanceForwardCents),
       money(b.categories?.plans), money(b.categories?.equipment), money(b.categories?.services),
       money(b.categories?.oneTime), money(b.savings?.totalCents),
       b.usageSummary?.totalGB != null ? `${b.usageSummary.totalGB.toLocaleString()} GB` : "—"]),
-    ["Total", "", "", money(s.totalDueCents), money(s.totalCurrentCents), "",
+    ["Total", ...(combined ? [""] : []), "", "", money(s.totalDueCents), money(s.totalCurrentCents), "",
       money(s.categories.plans), money(s.categories.equipment), money(s.categories.services),
       money(s.categories.oneTime), money(s.savingsCents), `${s.dataGB.toLocaleString()} GB`],
     { sortable: true, filter: true });
@@ -561,7 +578,9 @@ function render() {
       `<tbody>${lineRows}</tbody></table></div></div></details>`;
   }).join("");
 
-  const findings = verifyHistory(bills);
+  // History checks are per account even in combined view.
+  const findings = [...groupByAccount(bills).values()]
+    .flatMap((accountBillsInRange) => verifyHistory(accountBillsInRange));
   const billChecks = bills.map((bill) => ({ bill, checks: verifyBill(bill) }));
   const totalFails = billChecks.reduce((a, x) => a + x.checks.filter((c) => c.status === "fail").length, 0);
   $("verification-body").innerHTML =
@@ -716,7 +735,7 @@ for (const [id, key] of [["range-from", "from"], ["range-to", "to"]]) {
 }
 $("range-all").addEventListener("click", () => { syncAccountSelect(); render(); });
 $("range-12").addEventListener("click", () => {
-  const bills = groupByAccount(state.bills).get(state.account) ?? [];
+  const bills = accountBills();
   if (bills.length) {
     state.from = monthKey(bills[Math.max(0, bills.length - 12)].sortDate);
     state.to = monthKey(bills[bills.length - 1].sortDate);

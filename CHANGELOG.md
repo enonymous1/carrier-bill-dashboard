@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-13
+
+- All accounts combined view in the Account selector (shown
+  when more than one account is loaded): every panel, range,
+  and export spans accounts; Bills table gains an Account
+  column. History verification and Paid by next-bill matching
+  stay per account.
+
 ## 0.4.4 — 2026-12-13
 
 - After import, switch the dashboard to the account of the most

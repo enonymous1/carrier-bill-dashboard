@@ -207,7 +207,8 @@ export function paymentEvents(bills) {
 export function paidBy(bills) {
   const sorted = [...bills].sort((a, b) => ((a.sortDate ?? "") < (b.sortDate ?? "") ? -1 : 1));
   const rows = sorted.map((bill, i) => {
-    const next = sorted[i + 1];
+    // Next bill on the SAME account (combined view mixes accounts).
+    const next = sorted.slice(i + 1).find((b) => b.account === bill.account);
     const consecutive = Boolean(next) && monthDiff(monthKey(bill.sortDate) ?? "", monthKey(next?.sortDate) ?? "") === 1;
     const ref = consecutive ? next.lastBill : null;
     const paidCents = ref?.paidCents ?? null;
