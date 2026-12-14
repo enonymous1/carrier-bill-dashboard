@@ -718,6 +718,22 @@ window.addEventListener("drop", (event) => {
 fileInput.addEventListener("change", () => { importFiles(fileInput.files); fileInput.value = ""; });
 
 $("demo-button").addEventListener("click", () => {
+  if (!$("demo-button").dataset.auto) {
+    const proceed = window.confirm(
+      "Load fictional demo data?\n\n" +
+      "This loads 14 invented bills (fake account, fake numbers) so you can " +
+      "explore the dashboard without importing anything. Nothing is uploaded. " +
+      "Importing real PDFs or restoring a backup replaces the demo data.");
+    if (!proceed) return;
+    if (state.bills.length && !state.demo) {
+      const overwrite = window.confirm(
+        `Replace your ${state.bills.length} imported bill(s) with demo data?\n\n` +
+        "Your imported bills will be cleared from this session" +
+        ($("remember-toggle").checked ? " and from this device's remembered data" : "") +
+        ". Download a backup first if you want to keep them.");
+      if (!overwrite) return;
+    }
+  }
   state.bills = demoBills();
   state.hashes = new Set();
   state.demo = true;
@@ -806,7 +822,9 @@ document.querySelector(".section-nav").addEventListener("click", (event) => {
 
 restorePersisted().then(() => {
   if (new URLSearchParams(location.search).has("demo") && state.bills.length === 0) {
+    $("demo-button").dataset.auto = "1";
     $("demo-button").click();
+    delete $("demo-button").dataset.auto;
   }
 });
 

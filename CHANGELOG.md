@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-13
+
+- Load fictional demo data asks first: explanation dialog, plus
+  a second overwrite confirmation when real bills are loaded
+  (naming the count and remembered-data clearing). The ?demo=1
+  deep link still loads directly.
+
 ## 0.5.9 — 2026-12-13
 
 - Expand/Collapse segmented control anchored top-right directly
