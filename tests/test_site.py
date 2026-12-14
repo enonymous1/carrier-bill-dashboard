@@ -72,15 +72,15 @@ def test_build_allowlist(tmp_path):
 def test_readme_screenshots_exist():
     readme = read("README.md")
     shots = re.findall(r"screenshots/([a-z0-9-]+\.png)", readme)
-    assert len(shots) == 4
+    assert len(shots) == 7
     for shot in shots:
         assert (ROOT / "screenshots" / shot).exists(), shot
 
 
 def test_version_consistent():
-    assert 'version = "0.7.4"' in read("pyproject.toml")
-    assert "v0.7.4" in read("index.html")
-    assert "## 0.7.4" in read("CHANGELOG.md")
+    assert 'version = "0.7.5"' in read("pyproject.toml")
+    assert "v0.7.5" in read("index.html")
+    assert "## 0.7.5" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -92,6 +92,8 @@ def test_screenshots_manifest_matches_files():
     assert files == {
         "desktop-dark.png", "desktop-light.png",
         "mobile-dark.png", "mobile-light.png",
+        "section-monthly.png", "section-usage.png",
+        "section-verification.png",
     }
     for shot in manifest["shots"]:
         assert (ROOT / "screenshots" / shot["file"]).exists()

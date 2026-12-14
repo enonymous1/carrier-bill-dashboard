@@ -1,5 +1,6 @@
 """Capture the standard four-shot set (desktop/mobile x dark/light)
-from the fictional demo data. Never capture real bills.
+plus desktop-dark section shots, from the fictional demo data.
+Never capture real bills.
 
 Shots use Playwright device descriptors, not a bare width resize:
 the mobile shots run with a real phone descriptor (viewport, device
@@ -30,6 +31,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # (filename, device descriptor, color scheme, viewport override or None)
+# (filename, section heading id to scroll to) — desktop dark.
+SECTION_SHOTS = [
+    ("section-monthly.png", "monthly"),
+    ("section-usage.png", "usage"),
+    ("section-verification.png", "verification"),
+]
 SHOTS = [
     ("desktop-dark.png", "Desktop Chrome", "dark", {"width": 1440, "height": 1000}),
     ("desktop-light.png", "Desktop Chrome", "light", {"width": 1440, "height": 1000}),
@@ -79,6 +86,31 @@ def main() -> int:
                 })
                 context.close()
                 print(f"captured screenshots/{name} ({device}, {scheme})")
+            descriptor = dict(pw.devices["Desktop Chrome"])
+            descriptor["viewport"] = {"width": 1440, "height": 1000}
+            context = browser.new_context(**descriptor, color_scheme="dark")
+            page = context.new_page()
+            page.goto(f"http://127.0.0.1:{port}/?demo=1", wait_until="networkidle")
+            page.wait_for_selector("#summary-cards .stat-card")
+            for name, section in SECTION_SHOTS:
+                page.evaluate(
+                    "document.getElementById(%r).scrollIntoView()" % section)
+                page.wait_for_timeout(700)
+                page.screenshot(path=out / name)
+                manifest_shots.append({
+                    "file": name,
+                    "device": "Desktop Chrome",
+                    "emulated": True,
+                    "color_scheme": "dark",
+                    "viewport": descriptor["viewport"],
+                    "device_scale_factor": descriptor.get("device_scale_factor", 1),
+                    "is_mobile": False,
+                    "has_touch": False,
+                    "user_agent": descriptor.get("user_agent", ""),
+                    "section": section,
+                })
+                print(f"captured screenshots/{name} (section {section})")
+            context.close()
             browser.close()
     finally:
         server.shutdown()

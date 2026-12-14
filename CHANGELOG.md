@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5 — 2026-12-14
+
+- README visuals: monthly/usage/verification section
+  screenshots (capture tool + manifest extended, guards
+  updated to seven shots) and a Mermaid import-flow diagram.
+
 ## 0.7.4 — 2026-12-14
 
 - Cache-busting now covers the PDF.js dynamic import and

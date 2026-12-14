@@ -23,6 +23,27 @@ Live site: https://enonymous1.github.io/carrier-bill-dashboard/
 
 Screenshots show fictional demo data only.
 
+| Monthly charges | Usage heatmaps | Verification |
+|---|---|---|
+| ![Monthly charges by category](screenshots/section-monthly.png) | ![Usage heatmaps and top contacts](screenshots/section-usage.png) | ![Verification subsections](screenshots/section-verification.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Bill PDFs / backup JSON] --> B[SHA-256 dedupe]
+    B --> C[PDF.js text extraction<br/>in your browser]
+    C --> D[Parser registry<br/>layout-marker dispatch]
+    D --> E[Per-bill verification<br/>tie-outs vs printed totals]
+    E --> F[Merge twins / accounts]
+    F --> G[Cross-bill history checks]
+    G --> H[Dashboard, exports, backup]
+```
+
+No step leaves the browser: the page CSP (`connect-src 'none'`,
+`form-action 'none'`, `object-src 'none'`) makes external
+requests impossible after load, not just unimplemented.
+
 ## What it does
 
 - **Import many bills at once.** Drag-and-drop or file picker. Duplicate

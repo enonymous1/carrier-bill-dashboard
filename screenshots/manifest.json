@@ -59,6 +59,51 @@
       "is_mobile": true,
       "has_touch": true,
       "user_agent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36"
+    },
+    {
+      "file": "section-monthly.png",
+      "device": "Desktop Chrome",
+      "emulated": true,
+      "color_scheme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+      "section": "monthly"
+    },
+    {
+      "file": "section-usage.png",
+      "device": "Desktop Chrome",
+      "emulated": true,
+      "color_scheme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+      "section": "usage"
+    },
+    {
+      "file": "section-verification.png",
+      "device": "Desktop Chrome",
+      "emulated": true,
+      "color_scheme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+      "section": "verification"
     }
   ]
 }
