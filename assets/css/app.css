@@ -398,8 +398,8 @@ details.section-accordion[open] > summary,
 details.contact-detail[open] > summary,
 details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 
-.sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
-.table-filter { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--surface, transparent); color: inherit; }
+.sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0.35rem 0.15rem; min-height: 2rem; }
+.table-filter { margin: 0.4rem 0; padding: 0.45rem 0.6rem; min-height: 2.25rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--surface, transparent); color: inherit; }
 
 .nav-toggle { display: none; border: none; background: transparent; color: var(--muted); cursor: pointer; padding: 0.35rem; line-height: 0; border-radius: 0.4rem; margin-left: auto; }
 .nav-toggle:hover { color: var(--text); background: var(--surface); }

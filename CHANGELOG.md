@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.9 — 2026-12-14
+
+- UI/UX review (docs/UX-REVIEW-2026-12-14.md): sortable
+  header buttons and table filters enlarged to >=32px tap
+  targets.
+
 ## 0.6.8 — 2026-12-14
 
 - Danger confirmation dialogs focus Cancel, not the
