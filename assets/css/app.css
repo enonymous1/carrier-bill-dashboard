@@ -400,3 +400,23 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 
 .sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .table-filter { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--surface, transparent); color: inherit; }
+
+.nav-toggle { display: none; border: none; background: transparent; color: var(--muted); cursor: pointer; padding: 0.35rem; line-height: 0; border-radius: 0.4rem; margin-left: auto; }
+.nav-toggle:hover { color: var(--text); background: var(--surface); }
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+.segmented button { background: transparent; border: 0; color: var(--accent); font: inherit; font-size: 0.9rem; padding: 0.4rem 0.7rem; cursor: pointer; }
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button:hover { background: var(--surface); }
+@media (max-width: 900px) {
+  .nav-toggle { display: block; }
+  .sidebar .section-nav {
+    display: none; position: fixed; top: 3.6rem; right: 0.75rem; z-index: 55;
+    width: min(16rem, calc(100vw - 1.5rem)); max-height: 70dvh; overflow-y: auto;
+    flex-direction: column; gap: 0.15rem; padding: 0.5rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 0.6rem; box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 0.35);
+  }
+  body[data-nav="open"] .sidebar .section-nav { display: flex; }
+  body[data-nav="open"] .sidebar { display: contents; }
+  .sidebar .section-nav a { border: 0; border-radius: 0.4rem; }
+}

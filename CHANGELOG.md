@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.7 — 2026-12-13
+
+- Narrow screens: section nav lives in a hamburger menu at the
+  top right (by the theme picker) instead of a scrollable chip
+  row; closes on selection.
+- Expand/Collapse all are a small segmented control in the
+  Dashboard toolbar instead of full buttons.
+- Fixed stray closing span in the How it works header link.
+
 ## 0.5.6 — 2026-12-13
 
 - Import log moved from the sidebar into the Verification

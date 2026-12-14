@@ -779,6 +779,18 @@ $("import-status-close").addEventListener("click", () => {
   $("import-status").hidden = true;
 });
 
+$("nav-toggle").addEventListener("click", () => {
+  const open = document.body.dataset.nav !== "open";
+  document.body.dataset.nav = open ? "open" : "closed";
+  $("nav-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.querySelector(".section-nav").addEventListener("click", (event) => {
+  if (event.target.closest("a")) {
+    document.body.dataset.nav = "closed";
+    $("nav-toggle").setAttribute("aria-expanded", "false");
+  }
+});
+
 restorePersisted().then(() => {
   if (new URLSearchParams(location.search).has("demo") && state.bills.length === 0) {
     $("demo-button").click();
