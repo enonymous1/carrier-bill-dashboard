@@ -1,7 +1,10 @@
 # Adding a carrier (or surviving a layout change)
 
 Playbook for two jobs that look alike: T-Mobile changes its bill
-layout, or a second carrier (Verizon, AT&T, …) gets support.
+layout, or a second carrier (Verizon, AT&T, Xfinity Mobile, …)
+gets support. The shell, metrics, verification, backup, and
+`assets/js/ui/` helpers are carrier-agnostic; a new provider is
+a parser module plus a registry entry, not a fork.
 Read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
 ## Ground rules

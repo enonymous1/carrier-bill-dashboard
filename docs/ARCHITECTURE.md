@@ -59,7 +59,8 @@ watchdog reports a wedged parser instead of hanging.
 | `lines.mjs` | Positional line reconstruction within x-ranges; phone/account masking |
 | `parsers/registry.mjs` | Versioned parser registry: dispatch by layout markers, reject unknown layouts |
 | `parsers/tmobile-period.mjs` / `tmobile-issue.mjs` | Era modules: id, carrier, sampled range, detect + parse |
-| `parsers/tmobile-shared.mjs` | Shared T-Mobile section parsers both eras use; returns a `Bill` or a rejection `{ok:false, reason, warnings}` |
+| `parsers/tmobile-shared.mjs` | Shared T-Mobile front-section parsers both eras use; returns a `Bill` or a rejection `{ok:false, reason, warnings}` |
+| `parsers/tmobile-appendix.mjs` | T-Mobile usage-appendix rows (talk/text/data); a carrier without an appendix simply omits its equivalent |
 | `verify.mjs` | `verifyBill` per-bill tie-outs; `verifyHistory` cross-bill findings |
 | `metrics.mjs` | Merge/dedupe, account grouping, range filter, every aggregate, CSV/JSON export |
 | `backup.mjs` | Versioned full-backup export/parse (restore merges, never replaces) |
@@ -67,7 +68,10 @@ watchdog reports a wedged parser instead of hanging.
 | `types.d.ts` | Type-only data model for JSDoc/tsc; never shipped |
 
 `assets/js/app.js` is the UI shell (shell layout, import status,
-rendering). It is not type-checked yet; the core is.
+rendering), with carrier-agnostic pieces split into
+`assets/js/ui/` (`dom.mjs` helpers, `dialog.mjs` confirmation
+modal, `drag-pan.mjs`) so a future provider dashboard can reuse
+them. app.js is not type-checked yet; the core is.
 
 ## Parsing approach
 

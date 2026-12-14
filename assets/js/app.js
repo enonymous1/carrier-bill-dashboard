@@ -9,8 +9,10 @@ import { demoBills } from "./core/demo.mjs";
 import { exportBackup, parseBackup } from "./core/backup.mjs";
 import { formatMoney, formatMonth, formatDate, monthKey } from "./core/money.mjs";
 import { maskPhone, maskAccount } from "./core/lines.mjs";
+import { $, esc } from "./ui/dom.mjs";
+import { confirmDialog } from "./ui/dialog.mjs";
+import { initDragPan } from "./ui/drag-pan.mjs";
 
-const $ = (id) => document.getElementById(id);
 const state = {
   bills: [], // merged, all accounts
   hashes: new Set(),
@@ -20,11 +22,6 @@ const state = {
   demo: false,
 };
 
-function esc(text) {
-  return String(text ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
-}
 function money(cents) {
   if (cents == null) return "—";
   return cents < 0 ? `<span class="neg">${formatMoney(cents)}</span>` : formatMoney(cents);
@@ -725,41 +722,6 @@ window.addEventListener("drop", (event) => {
 fileInput.addEventListener("change", () => { importFiles(fileInput.files); fileInput.value = ""; });
 
 
-// Styled confirmation modal (AdminLTE/Bootstrap pattern in own
-// CSS): header + close, body, footer Cancel/confirm. Resolves
-// true only on the confirm button; Esc/backdrop/X/Cancel = false.
-function confirmDialog({ title, paragraphs, confirmLabel, danger }) {
-  const dialog = $("confirm-dialog");
-  $("confirm-title").textContent = title;
-  $("confirm-body").innerHTML = paragraphs.map((text) => `<p>${esc(text)}</p>`).join("");
-  const ok = $("confirm-ok");
-  ok.textContent = confirmLabel;
-  ok.classList.toggle("button-danger", Boolean(danger));
-  return new Promise((resolve) => {
-    const done = (value) => {
-      ok.removeEventListener("click", onOk);
-      $("confirm-cancel").removeEventListener("click", onCancel);
-      $("confirm-close").removeEventListener("click", onCancel);
-      dialog.removeEventListener("cancel", onCancel);
-      dialog.removeEventListener("click", onBackdrop);
-      if (dialog.open) dialog.close();
-      resolve(value);
-    };
-    const onOk = () => done(true);
-    const onCancel = () => done(false);
-    const onBackdrop = (event) => { if (event.target === dialog) done(false); };
-    ok.addEventListener("click", onOk);
-    $("confirm-cancel").addEventListener("click", onCancel);
-    $("confirm-close").addEventListener("click", onCancel);
-    dialog.addEventListener("cancel", onCancel);
-    dialog.addEventListener("click", onBackdrop);
-    dialog.showModal();
-    // Danger dialogs focus Cancel so a reflexive Enter/Space
-    // cannot blow through a destructive confirmation.
-    (danger ? $("confirm-cancel") : ok).focus();
-  });
-}
-
 $("demo-button").addEventListener("click", async () => {
   if (!$("demo-button").dataset.auto) {
     const proceed = await confirmDialog({
@@ -902,40 +864,7 @@ restorePersisted().then(() => {
   }
 });
 
-// Drag-to-pan horizontal scrollers (tables, charts): mouse
-// drag scrolls sideways; touch keeps native scrolling. A drag
-// past a few px suppresses the click it would otherwise fire
-// (sortable headers stay safe).
-document.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "mouse" || event.button !== 0) return;
-  const scroller = event.target.closest(".table-wrap, .chart");
-  if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
-  const startX = event.clientX;
-  const startScroll = scroller.scrollLeft;
-  let dragged = false;
-  const move = (e) => {
-    const dx = e.clientX - startX;
-    if (Math.abs(dx) > 4) { dragged = true; scroller.classList.add("dragging"); }
-    if (dragged) scroller.scrollLeft = startScroll - dx;
-  };
-  const up = () => {
-    document.removeEventListener("pointermove", move);
-    document.removeEventListener("pointerup", up);
-    document.removeEventListener("pointercancel", up);
-    scroller.classList.remove("dragging");
-    if (dragged) {
-      const suppress = (e) => { e.stopPropagation(); e.preventDefault(); };
-      document.addEventListener("click", suppress, { capture: true, once: true });
-      // Disarm if no click follows, so it cannot swallow a
-      // later unrelated click.
-      setTimeout(() => document.removeEventListener("click", suppress, { capture: true }), 350);
-    }
-  };
-  document.addEventListener("pointermove", move);
-  document.addEventListener("pointerup", up);
-  document.addEventListener("pointercancel", up);
-});
-
+initDragPan();
 // Sidebar collapse (persisted) + section scrollspy.
 (function initShell() {
   const toggle = $("sidebar-toggle");

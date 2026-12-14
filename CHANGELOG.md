@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.3 — 2026-12-14
+
+- Refactor for future carriers: usage-appendix parser split
+  into parsers/tmobile-appendix.mjs; carrier-agnostic UI pieces
+  split into assets/js/ui/ (dom, dialog, drag-pan). No behavior
+  change; a new provider (Verizon/AT&T/Xfinity) is a parser
+  module + registry entry.
+
 ## 0.7.2 — 2026-12-14
 
 - Anti-pattern + documentation pass: ARCHITECTURE.md brought
