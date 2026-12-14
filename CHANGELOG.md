@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 — 2026-12-14
+
+- Anti-pattern + documentation pass: ARCHITECTURE.md brought
+  current (Verification-section log, toast, full CSP), docs
+  index added, dated audit record in
+  docs/ANTI-PATTERN-REVIEW-2026-12-14.md.
+
 ## 0.7.1 — 2026-12-14
 
 - README truth pass (live site, combined accounts, Paid by,

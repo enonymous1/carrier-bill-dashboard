@@ -9,8 +9,9 @@ second carrier is added. For the extension playbook see
 
 1. **Client-side only.** Bills parse in the visitor's browser.
    No upload, no account, no analytics. The page CSP sets
-   `connect-src 'none'`; after load the page cannot make network
-   requests at all. Any change that needs a server is a different
+   `connect-src 'none'`, `form-action 'none'`, and
+   `object-src 'none'` (guarded in tests and check_site.py);
+   after load the page cannot make network requests at all. Any change that needs a server is a different
    product.
 2. **Verification is a feature, not a test.** Every parsed bill is
    tied out against the bill's own printed totals, and the result
@@ -45,9 +46,9 @@ file(s) dropped / picked / restored from backup JSON
 
 Import UX is part of the contract: status box with progress
 (reading → hashing → opening in parser → parsing page x of y →
-verifying), elapsed ticker, Done counts, and a sidebar log that
-stays silent on success — failures aggregate into one link to the
-Verification section. The PDF parser preloads at idle and a 60s
+verifying), elapsed ticker, a top-right toast (success
+auto-dismisses, failures persist), and an import log inside the
+Verification section that stays silent per successful bill. The PDF parser preloads at idle and a 60s
 watchdog reports a wedged parser instead of hanging.
 
 ## Module map (`assets/js/core/`)
