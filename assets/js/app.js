@@ -37,10 +37,17 @@ function phoneLabel(phone) {
 let importStartedAt = 0;
 let importTimer = null;
 let importStatusBase = "";
+let importToastTimer = null;
 function setImportStatus(text, fraction, stateClass) {
   const box = $("import-status");
   box.hidden = false;
-  box.className = `import-status${stateClass ? ` ${stateClass}` : ""}`;
+  box.className = `import-status toast${stateClass ? ` ${stateClass}` : ""}`;
+  clearTimeout(importToastTimer);
+  // Toast behavior: success auto-dismisses, failures stay until
+  // dismissed so the message is not missed.
+  if (stateClass === "done") {
+    importToastTimer = setTimeout(() => { box.hidden = true; }, 6000);
+  }
   importStatusBase = text;
   const elapsed = importStartedAt ? Math.floor((Date.now() - importStartedAt) / 1000) : 0;
   $("import-status-text").textContent = elapsed >= 3 ? `${text} (${elapsed}s)` : text;
@@ -762,6 +769,11 @@ window.addEventListener("resize", () => {
     const bills = currentBills();
     if (bills.length) renderTrend(bills);
   }, 150);
+});
+
+$("import-status-close").addEventListener("click", () => {
+  clearTimeout(importToastTimer);
+  $("import-status").hidden = true;
 });
 
 restorePersisted().then(() => {

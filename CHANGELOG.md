@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4 — 2026-12-13
+
+- Import status is a toast (top-right, after AdminLTE toasts)
+  instead of a permanent sidebar box: progress shows while
+  importing, success auto-dismisses after 6s, failures stay
+  until dismissed. Close button included; aria-live kept.
+
 ## 0.5.3 — 2026-12-13
 
 - Monthly chart fits its container: bars shrink to a floor
