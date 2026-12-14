@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.9 — 2026-12-13
+
+- Expand/Collapse segmented control anchored top-right directly
+  above the first section accordion (Monthly charges), out of
+  the Dashboard toolbar.
+
 ## 0.5.8 — 2026-12-13
 
 - Hamburger dropdown no longer reflows the import card: the

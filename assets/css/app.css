@@ -419,3 +419,5 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
   body[data-nav="open"] .section-nav { display: flex; }
   .section-nav a { border: 0; border-radius: 0.4rem; }
 }
+
+.accordion-actions { display: flex; justify-content: flex-end; margin: 0.9rem 0 -0.4rem; }
