@@ -479,6 +479,7 @@ function render() {
   renderTrend(bills);
 
   const combined = state.account === ALL_ACCOUNTS;
+  $("combined-note").hidden = !combined;
   table($("bills-table"),
     ["Bill month", ...(combined ? ["Account"] : []), "Kind", "Due", "Total due", "Current charges", "Balance fwd", "Plans", "Equipment", "Services", "One-time", "Saved", "Data"],
     bills.map((b) => [esc(formatMonth(monthKey(b.sortDate))), ...(combined ? [esc(maskAccount(b.account))] : []), esc(b.kind), esc(formatDate(b.dueDate)),
@@ -531,14 +532,14 @@ function render() {
 
   const paidByData = paidBy(bills);
   table($("paidby-table"),
-    ["Invoice", "Total due", "Paid", "Paid date", "Credits/adjustments", "Balance carried", "Method", "Status"],
-    paidByData.rows.map((r) => [esc(formatMonth(r.month)), money(r.totalDueCents),
+    ["Invoice", ...(combined ? ["Account"] : []), "Total due", "Paid", "Paid date", "Credits/adjustments", "Balance carried", "Method", "Status"],
+    paidByData.rows.map((r) => [esc(formatMonth(r.month)), ...(combined ? [esc(maskAccount(r.account))] : []), money(r.totalDueCents),
       r.paidCents == null ? "—" : money(r.paidCents),
       r.paidDate ? esc(formatDate(r.paidDate)) : "—",
       r.creditsCents == null ? "—" : money(r.creditsCents),
       r.balanceForwardCents == null ? "—" : money(r.balanceForwardCents),
       esc(r.method ?? "—"), esc(r.status)]),
-    ["Total in range", "", money(paidByData.totalPaidCents), "",
+    ["Total in range", ...(combined ? [""] : []), "", money(paidByData.totalPaidCents), "",
      money(paidByData.totalCreditsCents), "", "", ""],
     { sortable: true });
   table($("method-table"),

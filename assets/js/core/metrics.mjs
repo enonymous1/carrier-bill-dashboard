@@ -229,6 +229,7 @@ export function paidBy(bills) {
     else status = "Partial — remainder carried forward";
     return {
       month: monthKey(bill.sortDate) ?? "",
+      account: bill.account,
       totalDueCents: bill.totalDueCents,
       paidCents,
       paidDate: ref?.paidDate ?? null,

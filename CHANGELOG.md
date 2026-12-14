@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 — 2026-12-13
+
+- Combined view explains itself: charges/payments/method totals
+  span accounts as a presentation choice, not a claim accounts
+  are linked or that a repeated payment method is the same
+  underlying card/bank account. Paid by gains an Account column
+  in combined view.
+
 ## 0.5.1 — 2026-12-13
 
 - tsc null-guard fix in paidBy same-account matching.
