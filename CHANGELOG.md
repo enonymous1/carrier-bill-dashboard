@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 — 2026-12-13
+
+- FAQ-style accordion cards (after AdminLTE 4 FAQ) for dashboard
+  sections, top contacts, and per-bill verification: bordered
+  card, padded summary row, rotating chevron, hover/focus states.
+  Expandable rows now read as expandable from afar.
+
 ## 0.4.1 — 2026-12-13
 
 - Versioned parser registry: parsers/tmobile-period.mjs

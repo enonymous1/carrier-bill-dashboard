@@ -292,8 +292,9 @@ html[data-theme="dark"] .neg { color: #f87171; }
 html[data-theme="dark"] .badge.pass { color: #7bc96f; }
 html[data-theme="dark"] .badge.warn { color: #f59e0b; }
 html[data-theme="dark"] .badge.fail { color: #f87171; }
-details.bill-checks { border: 1px solid var(--border); border-radius: 0.6rem; background: var(--bg); padding: 0.6rem 0.9rem; margin: 0.5rem 0; }
-details.bill-checks summary { cursor: pointer; font-weight: 600; }
+details.bill-checks { margin: 0.5rem 0; }
+details.bill-checks > summary { font-weight: 600; }
+details.bill-checks > .check-list { margin: 0.6rem 0.9rem 0.9rem; }
 .check-list { margin: 0.6rem 0 0.2rem; padding-left: 1.2rem; }
 .site-footer { border-top: 1px solid var(--border); padding: 0.45rem 1.25rem; color: var(--muted); font-size: 0.88rem; }
 .site-footer p { margin: 0; text-align: right; }
@@ -326,17 +327,57 @@ details.bill-checks.has-warn { border-left: 4px solid #d97706; }
 details.bill-checks.all-pass { border-left: 4px solid #2f7d32; }
 details.bill-checks.all-pass summary { color: var(--muted); }
 
-details.contact-detail { border: 1px solid var(--border); border-radius: 0.5rem; margin: 0.4rem 0; padding: 0.5rem 0.75rem; }
-details.contact-detail summary { display: flex; justify-content: space-between; gap: 1rem; cursor: pointer; flex-wrap: wrap; }
+details.contact-detail { margin: 0.4rem 0; }
+details.contact-detail > summary { gap: 1rem; flex-wrap: wrap; }
+details.contact-detail .contact-name { font-weight: 600; }
+details.contact-detail .contact-body { margin: 0 0.9rem 0.9rem; }
 .contact-stats { color: var(--muted); }
 .contact-body { margin-top: 0.5rem; }
 .month-bars { display: flex; align-items: flex-end; gap: 2px; height: 3rem; margin: 0.5rem 0; }
 .month-bar { flex: 1 1 0; max-width: 2rem; height: 100%; display: flex; align-items: flex-end; background: var(--surface-muted, transparent); }
 .month-bar span { display: block; width: 100%; background: var(--accent); opacity: 0.75; }
 
-details.section-accordion { border-top: 1px solid var(--border); margin-top: 1rem; }
-details.section-accordion > summary { cursor: pointer; list-style-position: outside; }
-details.section-accordion > summary h3 { display: inline-block; margin: 0.6rem 0; }
+details.section-accordion { margin-top: 0.9rem; }
+details.section-accordion > summary h3 { margin: 0; font-size: 1.05rem; }
+details.section-accordion > *:not(summary) { margin-left: 0.9rem; margin-right: 0.9rem; }
+details.section-accordion > *:last-child { margin-bottom: 0.9rem; }
+
+/* FAQ-style accordion cards (after AdminLTE 4 FAQ): bordered card,
+   padded summary row, chevron that rotates open, hover lift. */
+details.section-accordion, details.contact-detail, details.bill-checks {
+  border: 1px solid var(--border); border-radius: 0.6rem;
+  background: var(--surface); overflow: hidden;
+}
+details.section-accordion > summary,
+details.contact-detail > summary,
+details.bill-checks > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; cursor: pointer; list-style: none;
+  padding: 0.7rem 0.9rem; user-select: none;
+}
+details.section-accordion > summary::-webkit-details-marker,
+details.contact-detail > summary::-webkit-details-marker,
+details.bill-checks > summary::-webkit-details-marker { display: none; }
+details.section-accordion > summary::after,
+details.contact-detail > summary::after,
+details.bill-checks > summary::after {
+  content: "\203A"; flex: none; font-size: 1.3rem; line-height: 1;
+  color: var(--muted); transition: transform 0.15s ease;
+}
+details.section-accordion[open] > summary::after,
+details.contact-detail[open] > summary::after,
+details.bill-checks[open] > summary::after { transform: rotate(90deg); }
+details.section-accordion > summary:hover,
+details.contact-detail > summary:hover,
+details.bill-checks > summary:hover { background: var(--bg); }
+details.section-accordion > summary:focus-visible,
+details.contact-detail > summary:focus-visible,
+details.bill-checks > summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+}
+details.section-accordion[open] > summary,
+details.contact-detail[open] > summary,
+details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 .section-nav-actions { display: flex; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
 body[data-sidebar="collapsed"] .section-nav-actions { display: none; }
 .sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
