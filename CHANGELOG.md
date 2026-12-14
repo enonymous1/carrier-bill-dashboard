@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 — 2026-12-14
+
+- Download backup opens the styled modal first: what the
+  private unredacted JSON contains, merge-on-restore, and
+  where the redacted CSV/JSON range exports live. Sidebar
+  button shortened to "Download backup".
+
 ## 0.6.1 — 2026-12-14
 
 - Confirmations are a styled modal (AdminLTE/Bootstrap pattern

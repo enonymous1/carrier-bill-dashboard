@@ -805,7 +805,22 @@ $("clear-button").addEventListener("click", async () => {
   render();
 });
 $("mask-toggle").addEventListener("change", render);
-$("backup-button").addEventListener("click", downloadBackup);
+$("backup-button").addEventListener("click", async () => {
+  if (!state.bills.length) {
+    setImportStatus("Nothing to back up yet — import bills or load the demo first.", 0, "failed");
+    return;
+  }
+  const proceed = await confirmDialog({
+    title: "Download backup?",
+    paragraphs: [
+      `One private JSON file with all ${state.bills.length} bill(s) across every account, including usage rows and file hashes. Restoring it later merges with whatever is loaded — it never replaces — and re-imported PDFs are still deduped.`,
+      "It is NOT redacted: full numbers and account details are inside. Keep it somewhere private, like the PDFs themselves.",
+      "Want spreadsheets instead? The Export section has redacted CSV/JSON for the account and months on screen.",
+    ],
+    confirmLabel: "Download backup JSON",
+  });
+  if (proceed) downloadBackup();
+});
 $("restore-button").addEventListener("click", () => $("restore-input").click());
 $("restore-input").addEventListener("change", (event) => {
   importFiles(event.target.files);
