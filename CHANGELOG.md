@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 — 2026-12-13
+
+- Duplicate-skip diagnostics: skipped files are named in one
+  import-log entry (exact byte duplicates only), and bills that
+  merge into an existing month are reported separately instead
+  of counting silently as imported.
+
 ## 0.4.2 — 2026-12-13
 
 - FAQ-style accordion cards (after AdminLTE 4 FAQ) for dashboard

@@ -119,6 +119,8 @@ async function importFiles(files) {
   setImportStatus(`Received ${all.length} file(s) — starting import…`, 0);
   let imported = 0;
   let skipped = 0;
+  const skippedNames = [];
+  let mergedAway = 0;
   let failed = 0;
   try {
     const backups = all.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json");
@@ -160,6 +162,7 @@ async function importFiles(files) {
         const hash = await sha256Hex(buffer);
         if (state.hashes.has(hash)) {
           skipped += 1;
+          skippedNames.push(file.name);
           setImportStatus(`File ${index + 1} of ${pdfs.length}: ${file.name} already imported, skipped.`, base + span);
           continue;
         }
@@ -177,7 +180,9 @@ async function importFiles(files) {
           continue;
         }
         state.hashes.add(hash);
+        const beforeCount = state.bills.length;
         const { bills, conflicts } = mergeBills([...state.bills, bill]);
+        if (bills.length === beforeCount && !conflicts.length) mergedAway += 1;
         state.bills = bills;
         state.demo = false;
         const checks = verifyBill(bill);
@@ -205,6 +210,14 @@ async function importFiles(files) {
       render();
       maybePersist();
       $("dashboard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (skippedNames.length) {
+      logImport("warn",
+        `Skipped as exact duplicates (identical file bytes already imported): ${skippedNames.map(esc).join(", ")}.`);
+    }
+    if (mergedAway) {
+      logImport("warn",
+        `${mergedAway} bill(s) merged into an existing month (summary/detailed twin or same content under another name) — no new month added.`);
     }
     if (checkIssueBills) {
       logImport("warn",
