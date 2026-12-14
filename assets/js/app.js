@@ -916,11 +916,32 @@ restorePersisted().then(() => {
     collapsed = saved ? saved === "collapsed" : window.innerWidth <= 900;
   } catch { collapsed = window.innerWidth <= 900; }
   apply(collapsed);
+  let manualOverride = false;
   toggle.addEventListener("click", () => {
     collapsed = document.body.dataset.sidebar !== "collapsed";
+    manualOverride = true;
     apply(collapsed);
     try { localStorage.setItem("carrier-bill-dashboard-sidebar", collapsed ? "collapsed" : "expanded"); } catch { /* storage unavailable */ }
   });
+
+  // Narrow screens: the import card sits above the content and
+  // eats viewport height, so auto-collapse it once the reader
+  // scrolls into the dashboard and reopen at the top. A manual
+  // toggle wins until the next return to the top; auto changes
+  // are not persisted.
+  const mainEl = document.querySelector("main");
+  let autoCollapsed = false;
+  mainEl.addEventListener("scroll", () => {
+    if (window.innerWidth > 900) return;
+    const y = mainEl.scrollTop;
+    if (y < 40) {
+      manualOverride = false;
+      if (autoCollapsed) { autoCollapsed = false; apply(false); }
+    } else if (y > 160 && !manualOverride && document.body.dataset.sidebar !== "collapsed") {
+      autoCollapsed = true;
+      apply(true);
+    }
+  }, { passive: true });
 
   // Section accordions: wrap each dashboard h3 + its content in a
   // details element. All expanded by default; collapse state is

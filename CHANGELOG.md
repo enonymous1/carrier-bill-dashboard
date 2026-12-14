@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.6 — 2026-12-14
+
+- Narrow screens: import card auto-collapses when scrolling
+  into the dashboard and reopens back at the top (hysteresis
+  160/40px). Manual toggle wins until the next return to the
+  top; auto changes are not persisted.
+
 ## 0.6.5 — 2026-12-14
 
 - Verification split into labeled subsections: Import log,
