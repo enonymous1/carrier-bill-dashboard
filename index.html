@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
   <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.6.0">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.6.1">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored value is the MODE
@@ -235,14 +235,26 @@
       </ul>
     </section>
   </main>
+
+  <dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-title">
+    <div class="modal-header">
+      <h2 id="confirm-title">Confirm</h2>
+      <button type="button" class="modal-close" id="confirm-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body" id="confirm-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="button button-secondary" id="confirm-cancel">Cancel</button>
+      <button type="button" class="button" id="confirm-ok">Confirm</button>
+    </div>
+  </dialog>
   </div>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.6.0 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.6.1 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.6.0"></script>
-  <script type="module" src="assets/js/app.js?v=0.6.0"></script>
+  <script src="assets/js/theme-picker.js?v=0.6.1"></script>
+  <script type="module" src="assets/js/app.js?v=0.6.1"></script>
 </body>
 </html>

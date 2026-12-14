@@ -421,3 +421,15 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 }
 
 .accordion-actions { display: flex; justify-content: flex-end; margin: 0.9rem 0 -0.4rem; }
+
+.modal { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0; width: min(30rem, calc(100vw - 2rem)); background: var(--surface); color: var(--text); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.4); }
+.modal::backdrop { background: rgb(0 0 0 / 0.55); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.modal-header h2 { margin: 0; font-size: 1.15rem; }
+.modal-close { border: none; background: transparent; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0.15rem 0.4rem; border-radius: 0.4rem; }
+.modal-close:hover { color: var(--text); background: var(--bg); }
+.modal-body { padding: 1rem 1.25rem; line-height: 1.55; }
+.modal-body p { margin: 0 0 0.75rem; }
+.modal-body p:last-child { margin-bottom: 0; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--border); }
+.modal-footer .button-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }

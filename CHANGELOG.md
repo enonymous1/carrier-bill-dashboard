@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-12-14
+
+- Confirmations are a styled modal (AdminLTE/Bootstrap pattern
+  in own CSS: header + close, body, footer Cancel/confirm,
+  danger variant) instead of system dialogs. Demo load keeps
+  its explanation + overwrite second confirmation; Clear all
+  now confirms too.
+
 ## 0.6.0 — 2026-12-13
 
 - Load fictional demo data asks first: explanation dialog, plus

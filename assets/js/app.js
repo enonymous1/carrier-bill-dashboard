@@ -717,20 +717,62 @@ window.addEventListener("drop", (event) => {
 });
 fileInput.addEventListener("change", () => { importFiles(fileInput.files); fileInput.value = ""; });
 
-$("demo-button").addEventListener("click", () => {
+
+// Styled confirmation modal (AdminLTE/Bootstrap pattern in own
+// CSS): header + close, body, footer Cancel/confirm. Resolves
+// true only on the confirm button; Esc/backdrop/X/Cancel = false.
+function confirmDialog({ title, paragraphs, confirmLabel, danger }) {
+  const dialog = $("confirm-dialog");
+  $("confirm-title").textContent = title;
+  $("confirm-body").innerHTML = paragraphs.map((text) => `<p>${esc(text)}</p>`).join("");
+  const ok = $("confirm-ok");
+  ok.textContent = confirmLabel;
+  ok.classList.toggle("button-danger", Boolean(danger));
+  return new Promise((resolve) => {
+    const done = (value) => {
+      ok.removeEventListener("click", onOk);
+      $("confirm-cancel").removeEventListener("click", onCancel);
+      $("confirm-close").removeEventListener("click", onCancel);
+      dialog.removeEventListener("cancel", onCancel);
+      dialog.removeEventListener("click", onBackdrop);
+      if (dialog.open) dialog.close();
+      resolve(value);
+    };
+    const onOk = () => done(true);
+    const onCancel = () => done(false);
+    const onBackdrop = (event) => { if (event.target === dialog) done(false); };
+    ok.addEventListener("click", onOk);
+    $("confirm-cancel").addEventListener("click", onCancel);
+    $("confirm-close").addEventListener("click", onCancel);
+    dialog.addEventListener("cancel", onCancel);
+    dialog.addEventListener("click", onBackdrop);
+    dialog.showModal();
+    ok.focus();
+  });
+}
+
+$("demo-button").addEventListener("click", async () => {
   if (!$("demo-button").dataset.auto) {
-    const proceed = window.confirm(
-      "Load fictional demo data?\n\n" +
-      "This loads 14 invented bills (fake account, fake numbers) so you can " +
-      "explore the dashboard without importing anything. Nothing is uploaded. " +
-      "Importing real PDFs or restoring a backup replaces the demo data.");
+    const proceed = await confirmDialog({
+      title: "Load fictional demo data?",
+      paragraphs: [
+        "This loads 14 invented bills (fake account, fake numbers) so you can explore the dashboard without importing anything.",
+        "Nothing is uploaded. Importing real PDFs or restoring a backup replaces the demo data.",
+      ],
+      confirmLabel: "Load demo data",
+    });
     if (!proceed) return;
     if (state.bills.length && !state.demo) {
-      const overwrite = window.confirm(
-        `Replace your ${state.bills.length} imported bill(s) with demo data?\n\n` +
-        "Your imported bills will be cleared from this session" +
-        ($("remember-toggle").checked ? " and from this device's remembered data" : "") +
-        ". Download a backup first if you want to keep them.");
+      const overwrite = await confirmDialog({
+        title: "Replace imported bills?",
+        paragraphs: [
+          `Your ${state.bills.length} imported bill(s) will be cleared from this session` +
+            ($("remember-toggle").checked ? " and from this device's remembered data." : "."),
+          "Download a backup first if you want to keep them.",
+        ],
+        confirmLabel: "Replace with demo data",
+        danger: true,
+      });
       if (!overwrite) return;
     }
   }
@@ -743,6 +785,18 @@ $("demo-button").addEventListener("click", () => {
   render();
 });
 $("clear-button").addEventListener("click", async () => {
+  if (state.bills.length) {
+    const proceed = await confirmDialog({
+      title: "Clear all bills?",
+      paragraphs: [
+        `This removes ${state.bills.length} bill(s) from this session and from this device's remembered data.`,
+        "Download a backup first if you want to keep them.",
+      ],
+      confirmLabel: "Clear all",
+      danger: true,
+    });
+    if (!proceed) return;
+  }
   state.bills = [];
   state.hashes = new Set();
   state.demo = false;
