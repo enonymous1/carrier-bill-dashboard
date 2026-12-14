@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.4 — 2026-12-14
+
+- Restore backup button removed: the drop zone / file picker
+  already accepts backup JSON alongside PDFs. Dropped CSVs get
+  a specific explanation (redacted range reports, not
+  restorable bills) instead of the generic ignored message.
+
 ## 0.6.3 — 2026-12-14
 
 - CSP hardened on both pages: form-action 'none' and

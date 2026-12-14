@@ -141,7 +141,12 @@ async function importFiles(files) {
       imported += 1;
     }
     const pdfs = all.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
-    const other = all.length - backups.length - pdfs.length;
+    const csvs = all.filter((f) => /\.csv$/i.test(f.name) || f.type === "text/csv");
+    if (csvs.length) {
+      failed += csvs.length;
+      logImport("warn", `${csvs.length} CSV file(s) ignored — CSV exports are redacted, range-scoped reports, not restorable bills. Drop the backup JSON (or the PDFs) to restore.`);
+    }
+    const other = all.length - backups.length - pdfs.length - csvs.length;
     if (other > 0) {
       failed += other;
       logImport("warn", `${other} file(s) ignored — only bill PDFs and backup JSON are accepted.`);
@@ -820,11 +825,6 @@ $("backup-button").addEventListener("click", async () => {
     confirmLabel: "Download backup JSON",
   });
   if (proceed) downloadBackup();
-});
-$("restore-button").addEventListener("click", () => $("restore-input").click());
-$("restore-input").addEventListener("change", (event) => {
-  importFiles(event.target.files);
-  event.target.value = "";
 });
 $("remember-toggle").addEventListener("change", async (event) => {
   if (event.target.checked) maybePersist();
