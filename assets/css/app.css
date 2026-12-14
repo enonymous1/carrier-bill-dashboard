@@ -340,6 +340,7 @@ details.contact-detail .contact-body { margin: 0 0.9rem 0.9rem; }
 details.section-accordion { margin-top: 0.9rem; }
 details.section-accordion > summary h3 { margin: 0; font-size: 1.05rem; }
 details.section-accordion > *:not(summary) { margin-left: 0.9rem; margin-right: 0.9rem; }
+details.section-accordion > summary + * { margin-top: 0.9rem; }
 details.section-accordion > *:last-child { margin-bottom: 0.9rem; }
 
 /* FAQ-style accordion cards (after AdminLTE 4 FAQ): bordered card,

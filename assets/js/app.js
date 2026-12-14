@@ -407,13 +407,18 @@ const CATEGORY_COLORS = { plans: "#2563eb", equipment: "#d97706", services: "#2f
 
 function renderTrend(bills) {
   const max = Math.max(...bills.map((b) => Math.max(b.currentChargesCents ?? 0, 1)), 1);
-  const barW = 34;
-  const gap = 14;
+  // Fit the container: bars shrink (to a floor) instead of forcing
+  // horizontal scroll; value/month labels thin out when crowded.
+  const available = Math.max(($("trend-chart").clientWidth || 960) - 8, 320);
+  const slot = Math.max(available / Math.max(bills.length, 1), 14);
+  const barW = Math.min(34, Math.max(slot * 0.72, 8));
+  const gap = slot - barW;
   const height = 220;
-  const width = Math.max(bills.length * (barW + gap) + gap, 320);
-  let x = gap;
+  const width = bills.length * slot + gap;
+  const labelEvery = slot >= 44 ? 1 : slot >= 30 ? 2 : slot >= 20 ? 3 : 6;
+  let x = gap / 2;
   let svg = `<svg width="${width}" height="${height + 34}" viewBox="0 0 ${width} ${height + 34}" role="presentation">`;
-  for (const bill of bills) {
+  bills.forEach((bill, index) => {
     let y = height;
     for (const cat of ["plans", "equipment", "services", "oneTime"]) {
       const cents = bill.categories?.[cat] ?? 0;
@@ -425,10 +430,14 @@ function renderTrend(bills) {
       const dy = height - ((bill.totalDueCents ?? 0) / max) * (height - 16);
       svg += `<circle cx="${x + barW / 2}" cy="${dy}" r="3.5" fill="var(--text)"><title>Total due ${formatMoney(bill.totalDueCents)} (includes balance forward ${formatMoney(bill.balanceForwardCents)})</title></circle>`;
     }
-    svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(monthKey(bill.sortDate).slice(2))}</text>`;
-    svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(bill.currentChargesCents).replace(".00", ""))}</text>`;
-    x += barW + gap;
-  }
+    if (index % labelEvery === 0 || index === bills.length - 1) {
+      svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(monthKey(bill.sortDate).slice(2))}</text>`;
+      if (slot >= 30) {
+        svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(bill.currentChargesCents).replace(".00", ""))}</text>`;
+      }
+    }
+    x += slot;
+  });
   svg += "</svg>";
   $("trend-chart").innerHTML = svg;
   $("trend-legend").innerHTML = Object.entries(CATEGORY_COLORS)
@@ -744,6 +753,15 @@ $("range-12").addEventListener("click", () => {
     $("range-to").value = state.to;
     render();
   }
+});
+
+let trendResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(trendResizeTimer);
+  trendResizeTimer = setTimeout(() => {
+    const bills = currentBills();
+    if (bills.length) renderTrend(bills);
+  }, 150);
 });
 
 restorePersisted().then(() => {

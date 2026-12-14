@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 — 2026-12-13
+
+- Monthly chart fits its container: bars shrink to a floor
+  instead of horizontal scrolling, month/value labels thin out
+  when crowded, re-renders on window resize. Tooltips keep
+  exact values.
+- Accordion body top padding matches the other sides.
+
 ## 0.5.2 — 2026-12-13
 
 - Combined view explains itself: charges/payments/method totals
