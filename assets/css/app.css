@@ -298,6 +298,11 @@ details.bill-checks > .check-list { margin: 0.6rem 0.9rem 0.9rem; }
 .check-list { margin: 0.6rem 0 0.2rem; padding-left: 1.2rem; }
 .site-footer { border-top: 1px solid var(--border); padding: 0.45rem 1.25rem; color: var(--muted); font-size: 0.88rem; }
 .site-footer p { margin: 0; text-align: right; }
+@media (max-width: 1100px) {
+  .sidebar .toolbar .button { white-space: normal; }
+  .panel-head .toolbar { gap: 0.5rem; }
+  .panel-head .toolbar .button, .panel-head .toolbar label { flex: 1 1 auto; }
+}
 @media (max-width: 900px) {
   .shell, body[data-sidebar="collapsed"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .sidebar { display: flex; flex-direction: column; border-right: none; border-bottom: 1px solid var(--border); overflow-y: auto; max-height: 58dvh; }
@@ -392,7 +397,6 @@ details.bill-checks > summary:focus-visible {
 details.section-accordion[open] > summary,
 details.contact-detail[open] > summary,
 details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
-.section-nav-actions { display: flex; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
-body[data-sidebar="collapsed"] .section-nav-actions { display: none; }
+
 .sort-button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .table-filter { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--surface, transparent); color: inherit; }

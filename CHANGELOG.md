@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.5 — 2026-12-13
+
+- Expand all / Collapse all moved from the sidebar into the
+  Dashboard toolbar, with the content they control.
+- Narrow screens start with the sidebar hidden behind the
+  header toggle (hamburger) when no saved preference exists;
+  dashboard toolbar wraps instead of squishing.
+
 ## 0.5.4 — 2026-12-13
 
 - Import status is a toast (top-right, after AdminLTE toasts)

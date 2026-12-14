@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
   <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.5.4">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.5.5">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored value is the MODE
@@ -105,10 +105,6 @@
       </section>
       <nav class="section-nav" aria-label="Dashboard sections">
         <p class="section-nav-label" aria-hidden="true">Sections</p>
-        <p class="section-nav-actions">
-          <button type="button" id="expand-all" class="button button-secondary">Expand all</button>
-          <button type="button" id="collapse-all" class="button button-secondary">Collapse all</button>
-        </p>
         <a href="#dashboard" data-section-link="dashboard" title="Overview"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span class="nav-label">Overview</span></a>
         <a href="#monthly" data-section-link="monthly" title="Monthly charges"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span><span class="nav-label">Monthly charges</span></a>
         <a href="#bills" data-section-link="bills" title="Bills in range"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span><span class="nav-label">Bills in range</span></a>
@@ -144,6 +140,8 @@
           <label>To <input type="month" id="range-to"></label>
           <button type="button" id="range-all" class="button button-secondary">All history</button>
           <button type="button" id="range-12" class="button button-secondary">Last 12 bills</button>
+          <button type="button" id="expand-all" class="button button-secondary">Expand all</button>
+          <button type="button" id="collapse-all" class="button button-secondary">Collapse all</button>
         </div>
       </div>
       <p id="combined-note" class="muted" hidden><strong>All accounts combined:</strong>
@@ -233,11 +231,11 @@
   </div>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.5.4 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.5.5 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.5.4"></script>
-  <script type="module" src="assets/js/app.js?v=0.5.4"></script>
+  <script src="assets/js/theme-picker.js?v=0.5.5"></script>
+  <script type="module" src="assets/js/app.js?v=0.5.5"></script>
 </body>
 </html>

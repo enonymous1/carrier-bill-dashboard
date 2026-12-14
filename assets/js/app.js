@@ -791,7 +791,12 @@ restorePersisted().then(() => {
     toggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
   };
   let collapsed = false;
-  try { collapsed = localStorage.getItem("carrier-bill-dashboard-sidebar") === "collapsed"; } catch { /* storage unavailable */ }
+  try {
+    const saved = localStorage.getItem("carrier-bill-dashboard-sidebar");
+    // No saved choice: start hidden behind the hamburger on
+    // narrow screens instead of stacking over the content.
+    collapsed = saved ? saved === "collapsed" : window.innerWidth <= 900;
+  } catch { collapsed = window.innerWidth <= 900; }
   apply(collapsed);
   toggle.addEventListener("click", () => {
     collapsed = document.body.dataset.sidebar !== "collapsed";
