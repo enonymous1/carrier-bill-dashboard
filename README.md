@@ -9,10 +9,9 @@ of years — and get a verified dashboard of charges and payments over any
 period, broken down by line, device, and service. **Everything parses in
 your browser. Files are never uploaded**, there is no account, and the page
 makes no external requests after load (enforced by a Content-Security-Policy
-with `connect-src 'none'`).
+with `connect-src 'none'`, `form-action 'none'`, and `object-src 'none'`).
 
-Live site (once GitHub Pages is enabled for the repo):
-https://enonymous1.github.io/carrier-bill-dashboard/
+Live site: https://enonymous1.github.io/carrier-bill-dashboard/
 (add `?demo=1` for the fictional demo dataset)
 
 ![Desktop, dark](screenshots/desktop-dark.png)
@@ -29,7 +28,9 @@ Screenshots show fictional demo data only.
 - **Import many bills at once.** Drag-and-drop or file picker. Duplicate
   files are detected by SHA-256 hash and skipped; a summary + detailed pair
   for the same month merges into one bill (the detailed appendix wins).
-  Multiple accounts are grouped, never blended.
+  Multiple accounts are grouped separately, with an explicit
+  all-accounts-combined view for cross-account totals (balances, chains,
+  and verification stay per account).
 - **Verifies instead of trusting.** Per bill: category rollup, per-line
   table row/column sums, section totals, detailed-item sums, YOU SAVED and
   YOU USED tie-outs, equipment installment + promo = net, third-party
@@ -40,13 +41,14 @@ Screenshots show fictional demo data only.
 - **Breakdowns over any range.** All history, last 12 bills, or a custom
   month range: totals/average/median, stacked monthly category chart,
   per-line and per-device tables, services/subscriptions inventory with
-  annualized cost, and a payments view built from the payment references
-  printed on the bills (scheduled/failed AutoPay included).
+  annualized cost, sortable/filterable tables, and payments views built
+  from the references printed on the bills (scheduled/failed AutoPay
+  included; Paid by attributes a method only on an AutoPay match).
 - **Usage detail (detailed bills).** Talk/text/data appendix rows parsed
-  per line: top contacts (masked by default), weekday/hour heatmap, and
-  tie-outs against the printed totals.
+  per line: expandable top contacts (masked by default), weekday/hour and
+  bill-month/hour heatmaps, and tie-outs against the printed totals.
 - **Exports and backup.** CSV (bills, lines, charges, equipment, payments,
-  usage) and JSON for the range on screen, redacted by default. Separately,
+  paid-by, usage) and JSON for the range on screen, redacted by default. Separately,
   **Download backup** writes one versioned JSON with every bill (all
   accounts, usage detail, file hashes); dropping it back in restores by
   merging — never replacing — so backup + newer bills combine in any order
@@ -66,7 +68,8 @@ Screenshots show fictional demo data only.
 - "Known future changes" lists only dates printed on the bills
   (installment payoff). It is not a forecast.
 - Two T-Mobile layout eras are recognized: 2021–2022 ("bill period") and
-  2024–2025 ("bill issue date", wearables, advance regular charges).
+  2023–2025 ("bill issue date", wearables, advance regular charges),
+  dispatched by layout markers in a versioned parser registry.
   Unknown layouts warn rather than guess. Scanned/image-only PDFs are not
   OCR'd. Not affiliated with T-Mobile.
 
@@ -91,7 +94,7 @@ python tools/capture_screenshots.py # four-shot set from demo data
 ```
 
 Core logic lives in dependency-free ES modules under `assets/js/core/`
-(`parse`, `verify`, `metrics`, `demo`, `backup`); `assets/js/app.js` is
+(`parsers/`, `verify`, `metrics`, `demo`, `backup`); `assets/js/app.js` is
 the thin UI shell. The core is type-checked via JSDoc against
 `assets/js/core/types.d.ts` (`tsc --checkJs`, strict null checks, no
 emit) so the site stays zero-build vanilla JS while field-name typos

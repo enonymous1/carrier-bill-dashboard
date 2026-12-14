@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 — 2026-12-14
+
+- README truth pass (live site, combined accounts, Paid by,
+  heatmaps, paid-by CSV, 2023-2025 era, CSP directives) and
+  fresh four-shot screenshots.
+
 ## 0.7.0 — 2026-12-14
 
 - All five UX-review judgment calls: summary cards rebalance

@@ -1,6 +1,6 @@
 {
   "source": "fictional demo data (?demo=1); never real bills",
-  "captured": "2026-12-13",
+  "captured": "2026-12-14",
   "tool": "tools/capture_screenshots.py (Playwright device descriptors)",
   "note": "Mobile shots are device emulation (viewport, DPR, touch, mobile UA), not a physical phone.",
   "shots": [
