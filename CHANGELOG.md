@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7 — 2026-12-14
+
+- Drag-to-pan on horizontally scrolling tables and charts
+  (mouse grab/grabbing cursor; touch keeps native scrolling;
+  a real drag suppresses the trailing click so sortable
+  headers are safe).
+
 ## 0.6.6 — 2026-12-14
 
 - Narrow screens: import card auto-collapses when scrolling

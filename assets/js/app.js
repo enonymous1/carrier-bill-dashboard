@@ -900,6 +900,35 @@ restorePersisted().then(() => {
   }
 });
 
+// Drag-to-pan horizontal scrollers (tables, charts): mouse
+// drag scrolls sideways; touch keeps native scrolling. A drag
+// past a few px suppresses the click it would otherwise fire
+// (sortable headers stay safe).
+document.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse" || event.button !== 0) return;
+  const scroller = event.target.closest(".table-wrap, .chart");
+  if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+  const startX = event.clientX;
+  const startScroll = scroller.scrollLeft;
+  let dragged = false;
+  const move = (e) => {
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) { dragged = true; scroller.classList.add("dragging"); }
+    if (dragged) scroller.scrollLeft = startScroll - dx;
+  };
+  const up = () => {
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    scroller.classList.remove("dragging");
+    if (dragged) {
+      const suppress = (e) => { e.stopPropagation(); e.preventDefault(); };
+      document.addEventListener("click", suppress, { capture: true, once: true });
+    }
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+});
+
 // Sidebar collapse (persisted) + section scrollspy.
 (function initShell() {
   const toggle = $("sidebar-toggle");

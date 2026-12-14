@@ -433,3 +433,6 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 .modal-body p:last-child { margin-bottom: 0; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--border); }
 .modal-footer .button-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+
+.table-wrap, .chart { cursor: grab; }
+.table-wrap.dragging, .chart.dragging { cursor: grabbing; user-select: none; }
