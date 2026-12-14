@@ -779,6 +779,19 @@ $("import-status-close").addEventListener("click", () => {
   $("import-status").hidden = true;
 });
 
+// On narrow screens the section nav relocates to <body> so the
+// hamburger dropdown is independent of the (hidden) sidebar;
+// toggling it must not reflow the import card.
+const sectionNav = document.querySelector(".section-nav");
+const sidebarEl = $("sidebar");
+const narrowQuery = window.matchMedia("(max-width: 900px)");
+const placeNav = () => {
+  if (narrowQuery.matches) document.body.append(sectionNav);
+  else sidebarEl.append(sectionNav);
+};
+placeNav();
+narrowQuery.addEventListener("change", placeNav);
+
 $("nav-toggle").addEventListener("click", () => {
   const open = document.body.dataset.nav !== "open";
   document.body.dataset.nav = open ? "open" : "closed";

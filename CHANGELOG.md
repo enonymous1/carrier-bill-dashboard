@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 — 2026-12-13
+
+- Hamburger dropdown no longer reflows the import card: the
+  section nav relocates to <body> on narrow screens instead of
+  display:contents on the sidebar.
+
 ## 0.5.7 — 2026-12-13
 
 - Narrow screens: section nav lives in a hamburger menu at the

@@ -409,14 +409,13 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 .segmented button:hover { background: var(--surface); }
 @media (max-width: 900px) {
   .nav-toggle { display: block; }
-  .sidebar .section-nav {
+  .section-nav {
     display: none; position: fixed; top: 3.6rem; right: 0.75rem; z-index: 55;
     width: min(16rem, calc(100vw - 1.5rem)); max-height: 70dvh; overflow-y: auto;
     flex-direction: column; gap: 0.15rem; padding: 0.5rem;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 0.6rem; box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 0.35);
   }
-  body[data-nav="open"] .sidebar .section-nav { display: flex; }
-  body[data-nav="open"] .sidebar { display: contents; }
-  .sidebar .section-nav a { border: 0; border-radius: 0.4rem; }
+  body[data-nav="open"] .section-nav { display: flex; }
+  .section-nav a { border: 0; border-radius: 0.4rem; }
 }

@@ -2,7 +2,7 @@
 # beyond the vendored PDF.js build; Python tools are stdlib-only.
 [project]
 name = "carrier-bill-dashboard"
-version = "0.5.7"
+version = "0.5.8"
 description = "Client-side T-Mobile bill PDF dashboard with verification"
 requires-python = ">=3.12"
 dependencies = []
