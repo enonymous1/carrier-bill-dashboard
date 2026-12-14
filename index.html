@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
   <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.5.5">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.5.6">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored value is the MODE
@@ -101,7 +101,6 @@
           <label class="check"><input type="checkbox" id="mask-toggle" checked> Mask phone numbers</label>
           <button type="button" id="clear-button" class="button button-secondary" hidden>Clear all data</button>
         </div>
-        <div id="import-log" class="import-log" aria-live="polite"></div>
       </section>
       <nav class="section-nav" aria-label="Dashboard sections">
         <p class="section-nav-label" aria-hidden="true">Sections</p>
@@ -195,6 +194,7 @@
       <div id="contacts-list"></div>
 
       <h3 id="verification">Verification</h3>
+      <div id="import-log" class="import-log" aria-live="polite"></div>
       <div id="verification-body"></div>
 
       <h3 id="export">Export</h3>
@@ -231,11 +231,11 @@
   </div>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.5.5 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.5.6 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.5.5"></script>
-  <script type="module" src="assets/js/app.js?v=0.5.5"></script>
+  <script src="assets/js/theme-picker.js?v=0.5.6"></script>
+  <script type="module" src="assets/js/app.js?v=0.5.6"></script>
 </body>
 </html>

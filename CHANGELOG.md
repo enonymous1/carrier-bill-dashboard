@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.6 — 2026-12-13
+
+- Import log moved from the sidebar into the Verification
+  section, with the checks it refers to. Dashboard unhides for
+  log-only outcomes (all files failed/rejected).
+
 ## 0.5.5 — 2026-12-13
 
 - Expand all / Collapse all moved from the sidebar into the

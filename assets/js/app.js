@@ -61,6 +61,9 @@ function logImport(kind, text) {
   div.className = `entry ${kind}`;
   div.innerHTML = text;
   $("import-log").prepend(div);
+  // Log lives in Verification; make sure it is reachable even
+  // when an import produced no bills (all failed/rejected).
+  if (!state.bills.length) $("dashboard").hidden = false;
 }
 
 async function sha256Hex(buffer) {
