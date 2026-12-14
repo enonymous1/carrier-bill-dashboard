@@ -121,6 +121,7 @@ async function importFiles(files) {
   let skipped = 0;
   const skippedNames = [];
   let mergedAway = 0;
+  let lastImported = null;
   let failed = 0;
   try {
     const backups = all.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json");
@@ -200,12 +201,23 @@ async function importFiles(files) {
         }
         added += 1;
         imported += 1;
+        if (!lastImported || bill.sortDate > lastImported.sortDate) lastImported = bill;
       } catch (error) {
         failed += 1;
         logImport("bad", `<strong>${esc(file.name)}</strong> — could not parse: ${esc(error.message)}`);
       }
     }
     if (added) {
+      // Show what was just imported: bills on a different account
+      // otherwise land invisibly behind the account selector.
+      if (lastImported && lastImported.account !== state.account) {
+        state.account = lastImported.account;
+        const groups = groupByAccount(state.bills);
+        if (groups.size > 1) {
+          logImport("ok",
+            `Showing account ${esc(maskAccount(lastImported.account))} (${groups.get(lastImported.account)?.length ?? 0} bills) — switch accounts in the Dashboard header to see the other ${groups.size - 1}.`);
+        }
+      }
       syncAccountSelect();
       render();
       maybePersist();

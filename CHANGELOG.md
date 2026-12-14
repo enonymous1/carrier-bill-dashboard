@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4 — 2026-12-13
+
+- After import, switch the dashboard to the account of the most
+  recent imported bill (with a log note when multiple accounts
+  exist). Newer bills on a different account previously imported
+  invisibly behind the account selector.
+
 ## 0.4.3 — 2026-12-13
 
 - Duplicate-skip diagnostics: skipped files are named in one
