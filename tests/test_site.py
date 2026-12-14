@@ -44,6 +44,11 @@ def test_csp_blocks_external_requests():
         text = read(name)
         assert "connect-src 'none'" in text
         assert "default-src 'self'" in text
+        # form-action does not fall back to default-src, and
+        # object-src would inherit 'self': both pinned to 'none'
+        # so no form/plugin egress can appear later unnoticed.
+        assert "form-action 'none'" in text
+        assert "object-src 'none'" in text
 
 
 def test_check_site_passes():
@@ -73,9 +78,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.6.2"' in read("pyproject.toml")
-    assert "v0.6.2" in read("index.html")
-    assert "## 0.6.2" in read("CHANGELOG.md")
+    assert 'version = "0.6.3"' in read("pyproject.toml")
+    assert "v0.6.3" in read("index.html")
+    assert "## 0.6.3" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():

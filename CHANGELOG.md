@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.3 — 2026-12-14
+
+- CSP hardened on both pages: form-action 'none' and
+  object-src 'none' added (form-action does not fall back to
+  default-src; object-src inherited 'self'), guarded in the
+  site tests and check_site.py.
+
 ## 0.6.2 — 2026-12-14
 
 - Download backup opens the styled modal first: what the

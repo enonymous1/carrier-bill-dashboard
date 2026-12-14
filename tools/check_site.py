@@ -44,6 +44,10 @@ def check_page(name: str, errors: list[str]) -> None:
         errors.append(f"{name}: inline script without CSP hash")
     if "connect-src 'none'" not in text:
         errors.append(f"{name}: CSP must keep connect-src 'none'")
+    if "form-action 'none'" not in text:
+        errors.append(f"{name}: CSP must keep form-action 'none'")
+    if "object-src 'none'" not in text:
+        errors.append(f"{name}: CSP must keep object-src 'none'")
 
 
 def check_no_real_data(errors: list[str]) -> None:
