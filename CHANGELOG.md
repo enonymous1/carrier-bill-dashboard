@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.5 — 2026-12-14
+
+- Verification split into labeled subsections: Import log,
+  History findings, Per-bill checks (headings only when the
+  subsection has content).
+
 ## 0.6.4 — 2026-12-14
 
 - Restore backup button removed: the drop zone / file picker

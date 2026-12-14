@@ -61,6 +61,7 @@ function logImport(kind, text) {
   div.className = `entry ${kind}`;
   div.innerHTML = text;
   $("import-log").prepend(div);
+  $("import-log-heading").hidden = false;
   // Log lives in Verification; make sure it is reachable even
   // when an import produced no bills (all failed/rejected).
   if (!state.bills.length) $("dashboard").hidden = false;
@@ -612,8 +613,9 @@ function render() {
     `<p>${billChecks.length} bill(s) checked, ${totalFails} failing check(s) in range. ` +
     `History findings: ${findings.filter((f) => f.severity === "warn").length} warning(s), ` +
     `${findings.filter((f) => f.severity === "info").length} change note(s).</p>` +
-    (findings.length ? `<ul class="check-list">${findings.map((f) =>
+    (findings.length ? `<h4>History findings</h4><ul class="check-list">${findings.map((f) =>
       `<li><span class="badge ${f.severity === "pass" ? "pass" : f.severity === "warn" ? "warn" : ""}">${esc(f.severity)}</span> ${esc(formatMonth(monthKey(f.bill.sortDate)))} — ${esc(f.text)}</li>`).join("")}</ul>` : "") +
+    (billChecks.length ? `<h4>Per-bill checks</h4>` : "") +
     billChecks.map(({ bill, checks }) => {
       const bad = checks.filter((c) => c.status !== "pass");
       const fails = bad.filter((c) => c.status === "fail").length;
@@ -806,6 +808,7 @@ $("clear-button").addEventListener("click", async () => {
   state.hashes = new Set();
   state.demo = false;
   $("import-log").innerHTML = "";
+  $("import-log-heading").hidden = true;
   try { await idbSet("bills", ""); } catch { /* ignore */ }
   render();
 });
