@@ -270,7 +270,7 @@ select, input[type="month"] { font: inherit; color: var(--text); background: var
 .import-log .ok { border-left: 4px solid #2f7d32; }
 .import-log .warn { border-left: 4px solid #d97706; }
 .import-log .bad { border-left: 4px solid #b91c1c; }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.8rem; margin: 1rem 0; }
 .stat-card { border: 1px solid var(--border); border-radius: 0.65rem; background: var(--bg); padding: 0.8rem 0.95rem; }
 .stat-card .label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .stat-card .value { font-size: 1.45rem; font-weight: 700; margin: 0.15rem 0; }
@@ -436,3 +436,14 @@ details.bill-checks[open] > summary { border-bottom: 1px solid var(--border); }
 
 .table-wrap, .chart { cursor: grab; }
 .table-wrap.dragging, .chart.dragging { cursor: grabbing; user-select: none; }
+
+/* UX review 2026-12-14 judgment calls */
+@media (max-width: 640px) { .lede-detail { display: none; } }
+label.check { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.25rem; min-height: 2.25rem; cursor: pointer; }
+label.check input[type="checkbox"] { width: 1.1rem; height: 1.1rem; flex: none; }
+.site-nav a, .brand { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+details.section-accordion { overflow: visible; }
+details.section-accordion > summary {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--surface); border-radius: 0.6rem;
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 2026-12-14
+
+- All five UX-review judgment calls: summary cards rebalance
+  4+3 at desktop (no lone card), mobile hero detail sentence
+  hidden, checkbox labels get padded hit areas with larger
+  boxes, header links padded, section accordion headers stick
+  while scrolling.
+
 ## 0.6.9 — 2026-12-14
 
 - UI/UX review (docs/UX-REVIEW-2026-12-14.md): sortable
