@@ -754,7 +754,9 @@ function confirmDialog({ title, paragraphs, confirmLabel, danger }) {
     dialog.addEventListener("cancel", onCancel);
     dialog.addEventListener("click", onBackdrop);
     dialog.showModal();
-    ok.focus();
+    // Danger dialogs focus Cancel so a reflexive Enter/Space
+    // cannot blow through a destructive confirmation.
+    (danger ? $("confirm-cancel") : ok).focus();
   });
 }
 
@@ -919,14 +921,19 @@ document.addEventListener("pointerdown", (event) => {
   const up = () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
+    document.removeEventListener("pointercancel", up);
     scroller.classList.remove("dragging");
     if (dragged) {
       const suppress = (e) => { e.stopPropagation(); e.preventDefault(); };
       document.addEventListener("click", suppress, { capture: true, once: true });
+      // Disarm if no click follows, so it cannot swallow a
+      // later unrelated click.
+      setTimeout(() => document.removeEventListener("click", suppress, { capture: true }), 350);
     }
   };
   document.addEventListener("pointermove", move);
   document.addEventListener("pointerup", up);
+  document.addEventListener("pointercancel", up);
 });
 
 // Sidebar collapse (persisted) + section scrollspy.
@@ -946,9 +953,11 @@ document.addEventListener("pointerdown", (event) => {
   } catch { collapsed = window.innerWidth <= 900; }
   apply(collapsed);
   let manualOverride = false;
+  let autoCollapsed = false;
   toggle.addEventListener("click", () => {
     collapsed = document.body.dataset.sidebar !== "collapsed";
     manualOverride = true;
+    autoCollapsed = false;
     apply(collapsed);
     try { localStorage.setItem("carrier-bill-dashboard-sidebar", collapsed ? "collapsed" : "expanded"); } catch { /* storage unavailable */ }
   });
@@ -959,7 +968,6 @@ document.addEventListener("pointerdown", (event) => {
   // toggle wins until the next return to the top; auto changes
   // are not persisted.
   const mainEl = document.querySelector("main");
-  let autoCollapsed = false;
   mainEl.addEventListener("scroll", () => {
     if (window.innerWidth > 900) return;
     const y = mainEl.scrollTop;

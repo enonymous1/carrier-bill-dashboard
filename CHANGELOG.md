@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.8 — 2026-12-14
+
+- Danger confirmation dialogs focus Cancel, not the
+  destructive button.
+- Drag-pan handles pointercancel and disarms its click
+  suppressor after 350ms if no click follows.
+- Manual sidebar toggle clears the auto-collapse state, so
+  returning to the top no longer overrides a manual choice.
+
 ## 0.6.7 — 2026-12-14
 
 - Drag-to-pan on horizontally scrolling tables and charts
