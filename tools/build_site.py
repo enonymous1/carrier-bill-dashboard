@@ -63,7 +63,12 @@ def build(root: Path, output: Path) -> list[Path]:
             if rel.suffix in (".js", ".mjs"):
                 staged_path = output / rel
                 text = staged_path.read_text()
-                text = re.sub(r'(from "[^"]+\.mjs)"', rf'\1?v={version}"', text)
+                # Static imports, dynamic import(), and worker
+                # URLs (new URL("...mjs", import.meta.url)) all
+                # carry the version; vendor files have no such
+                # relative specifiers and pass through unchanged.
+                text = re.sub(r'((?:from |import\(|new URL\()"[^"]+\.mjs)"',
+                              rf'\1?v={version}"', text)
                 staged_path.write_text(text)
     return staged
 

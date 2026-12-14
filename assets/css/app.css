@@ -446,4 +446,8 @@ details.section-accordion { overflow: visible; }
 details.section-accordion > summary {
   position: sticky; top: 0; z-index: 5;
   background: var(--surface); border-radius: 0.6rem;
+  /* Frozen-header signal: accent edge + shadow so a stuck
+     header reads as intentionally pinned, not stray content. */
+  border-left: 4px solid var(--accent);
+  box-shadow: 0 0.35rem 0.8rem rgb(0 0 0 / 0.28);
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4 — 2026-12-14
+
+- Cache-busting now covers the PDF.js dynamic import and
+  worker URL, guarded by the staged-import test.
+- Frozen section headers get an accent edge + shadow so a
+  stuck header reads as intentionally pinned.
+
 ## 0.7.3 — 2026-12-14
 
 - Refactor for future carriers: usage-appendix parser split

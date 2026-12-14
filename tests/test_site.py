@@ -78,9 +78,9 @@ def test_readme_screenshots_exist():
 
 
 def test_version_consistent():
-    assert 'version = "0.7.3"' in read("pyproject.toml")
-    assert "v0.7.3" in read("index.html")
-    assert "## 0.7.3" in read("CHANGELOG.md")
+    assert 'version = "0.7.4"' in read("pyproject.toml")
+    assert "v0.7.4" in read("index.html")
+    assert "## 0.7.4" in read("CHANGELOG.md")
 
 
 def test_screenshots_manifest_matches_files():
@@ -172,7 +172,8 @@ def test_staged_module_imports_cache_busted(tmp_path):
     checked = 0
     for rel in staged:
         if rel.suffix in (".js", ".mjs"):
-            for spec in re.findall(r'from "([^"]+)"', (tmp_path / "_site" / rel).read_text()):
+            for spec in re.findall(r'(?:from |import\(|new URL\()"([^"]+\.mjs[^"]*)"',
+                                   (tmp_path / "_site" / rel).read_text()):
                 assert spec.endswith(f"?v={version}"), f"{rel}: unversioned import {spec}"
                 checked += 1
     assert checked >= 10
