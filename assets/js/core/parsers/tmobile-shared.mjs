@@ -326,7 +326,7 @@ function parseDetailedCharges(mainLines, bill) {
       // Promo is a credit. Through early 2025 it printed with a
       // minus ("with -$26.25"); Aug 2025+ bills drop the sign
       // ("with $26.25"), so normalize to negative either way.
-      lastEquipment.promoCreditCents = -Math.abs(parseMoney(installment[2]));
+      lastEquipment.promoCreditCents = -Math.abs(parseMoney(installment[2]) ?? 0);
       lastEquipment.promoLabel = installment[3].trim();
       continue;
     }
