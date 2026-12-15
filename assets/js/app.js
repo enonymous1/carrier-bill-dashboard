@@ -458,7 +458,9 @@ function renderTrend(bills) {
   items.forEach((item) => {
     if (item.gapMonths) {
       svg += `<rect x="${x}" y="8" width="${barW}" height="${height - 8}" fill="none" stroke="var(--border)" stroke-dasharray="3 3"><title>${item.gapMonths} missing bill month(s)</title></rect>`;
-      svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">+${item.gapMonths}</text>`;
+      // Label inside the slot, vertical, so it cannot collide
+      // with the neighbouring month labels on the axis.
+      svg += `<text x="${x + barW / 2}" y="${height / 2}" text-anchor="middle" font-size="10" fill="var(--muted)" transform="rotate(-90 ${x + barW / 2} ${height / 2})">+${item.gapMonths} mo</text>`;
       x += slot;
       return;
     }
@@ -485,7 +487,9 @@ function renderTrend(bills) {
     // Value labels: every bar when roomy; peak/trough/latest always.
     const v = bill.currentChargesCents ?? 0;
     if (slot >= 30 || v === peak || v === trough || index === bills.length - 1) {
-      svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
+      const anchor = index === 0 ? "start" : index === bills.length - 1 ? "end" : "middle";
+      const vx = index === 0 ? x : index === bills.length - 1 ? x + barW : x + barW / 2;
+      svg += `<text x="${vx}" y="${Math.max(y - 5, 10)}" text-anchor="${anchor}" font-size="10" fill="var(--text)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
     }
     x += slot;
   });

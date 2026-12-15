@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.9 — 2026-12-15
+
+- Chart label collisions fixed: gap count now sits vertically
+  inside its slot (was "+823-11" against the next month label),
+  and first/last value labels anchor inward instead of clipping.
+
 ## 0.7.8 — 2026-12-15
 
 - Monthly chart detail restored at full-history scale: dollar
