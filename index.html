@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://enonymous1.github.io/carrier-bill-dashboard/screenshots/desktop-dark.png">
   <link rel="canonical" href="https://enonymous1.github.io/carrier-bill-dashboard/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/app.css?v=0.7.5">
+  <link rel="stylesheet" href="assets/css/app.css?v=0.7.6">
   <script>
     // Pre-paint theme resolution: runs before first paint so the page
     // never flashes the wrong theme. The stored value is the MODE
@@ -224,7 +224,7 @@
         month-to-month continuity, installment progression, and line changes are
         checked across bills. Failures are shown with expected vs actual.</li>
         <li><strong>Two layout eras.</strong> The 2021–2022 “bill period” layout and the
-        2024–2025 “bill issue date” layout (wearables, advance regular charges,
+        2023–2025 “bill issue date” layout (wearables, advance regular charges,
         negative equipment nets) are both recognized; unknown layouts warn
         instead of guessing.</li>
         <li><strong>Honest limits.</strong> Current charges and total due are kept
@@ -232,6 +232,29 @@
         plans is an allocation, not a price. Future changes list only dates
         printed on the bills (installment payoff), never a forecast.</li>
       </ul>
+      <h3>Getting your bills from T-Mobile</h3>
+      <ol>
+        <li><strong>Download the detailed bill, not the summary.</strong>
+        Detailed is a strict superset: same front section, plus the
+        talk/text/data appendix this dashboard's usage views use.
+        Summaries only fill gaps (and cross-check their detailed twin).</li>
+        <li><strong>Web:</strong> sign in at t-mobile.com, open your bill /
+        past bills, pick a month, and choose the detailed PDF download
+        (look for “Download PDF” in Bill details).</li>
+        <li><strong>T-Life app:</strong> Account tab → View my bills →
+        Past bills → open the month → Download PDF → detailed.</li>
+        <li><strong>Grab them in bulk while you can.</strong> Online
+        history only goes back so far (about 18 months); older bills
+        mean a Customer Care reprint request. Save the PDFs in your
+        own archive folder — they are the source of truth, and this
+        dashboard can rebuild everything from them.</li>
+        <li><strong>Business accounts</strong> use Account Hub → Billing →
+        Statements → download icon → Detailed
+        (<a href="https://www.t-mobile.com/support/business/account-hub-billing" target="_blank" rel="noopener noreferrer">T-Mobile's Account Hub billing guide</a>).</li>
+      </ol>
+      <p class="muted">Menu labels move around; “detailed” and “PDF” are
+      the landmarks. This tool never asks for your T-Mobile login —
+      you download the PDFs yourself, then drop them in here.</p>
     </section>
   </main>
 
@@ -249,11 +272,11 @@
   </div>
 
   <footer class="site-footer">
-    <p>Carrier Bill Dashboard v0.7.5 · Not affiliated with T-Mobile ·
+    <p>Carrier Bill Dashboard v0.7.6 · Not affiliated with T-Mobile ·
     <a href="https://github.com/enonymous1/carrier-bill-dashboard" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
   </footer>
 
-  <script src="assets/js/theme-picker.js?v=0.7.5"></script>
-  <script type="module" src="assets/js/app.js?v=0.7.5"></script>
+  <script src="assets/js/theme-picker.js?v=0.7.6"></script>
+  <script type="module" src="assets/js/app.js?v=0.7.6"></script>
 </body>
 </html>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.6 — 2026-12-14
+
+- "Getting your bills from T-Mobile" guidance in How it works
+  and the README: detailed-over-summary, web and T-Life steps,
+  ~18-month online history, archive-your-own-PDFs, business
+  Account Hub path. Era label corrected to 2023-2025.
+
 ## 0.7.5 — 2026-12-14
 
 - README visuals: monthly/usage/verification section

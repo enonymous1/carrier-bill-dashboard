@@ -44,6 +44,19 @@ No step leaves the browser: the page CSP (`connect-src 'none'`,
 `form-action 'none'`, `object-src 'none'`) makes external
 requests impossible after load, not just unimplemented.
 
+## Getting your bills
+
+Download the **detailed** bill PDF, not the summary — detailed is a
+strict superset (same front section plus the talk/text/data
+appendix). Web: sign in at t-mobile.com → bill / past bills → pick
+a month → detailed PDF download. T-Life app: Account → View my
+bills → Past bills → month → Download PDF → detailed. Online
+history only goes back about 18 months, so archive the PDFs
+yourself; older bills mean a Customer Care reprint. Business
+accounts: Account Hub → Billing → Statements → Detailed
+([T-Mobile guide](https://www.t-mobile.com/support/business/account-hub-billing)).
+Menu labels move; "detailed" and "PDF" are the landmarks.
+
 ## What it does
 
 - **Import many bills at once.** Drag-and-drop or file picker. Duplicate
