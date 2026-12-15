@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.8 — 2026-12-15
+
+- Monthly chart detail restored at full-history scale: dollar
+  y-axis with gridlines, missing months shown as labeled gap
+  slots (+N) instead of compressed away, peak/trough/latest
+  value labels always shown, first/last month labels no longer
+  clipped.
+
 ## 0.7.7 — 2026-12-14
 
 - Aug 2025+ bills drop the minus sign on equipment promo

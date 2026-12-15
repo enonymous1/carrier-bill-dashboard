@@ -420,18 +420,51 @@ const CATEGORY_COLORS = { plans: "#2563eb", equipment: "#d97706", services: "#2f
 
 function renderTrend(bills) {
   const max = Math.max(...bills.map((b) => Math.max(b.currentChargesCents ?? 0, 1)), 1);
-  // Fit the container: bars shrink (to a floor) instead of forcing
-  // horizontal scroll; value/month labels thin out when crowded.
-  const available = Math.max(($("trend-chart").clientWidth || 960) - 8, 320);
-  const slot = Math.max(available / Math.max(bills.length, 1), 14);
+  // Missing months get one compressed gap slot (labeled with the
+  // count) so a 14-month hole does not read as consecutive bars.
+  const items = [];
+  bills.forEach((bill, i) => {
+    if (i > 0) {
+      const prev = monthKey(bills[i - 1].sortDate);
+      const cur = monthKey(bill.sortDate);
+      const missing = (Number(cur.slice(0, 4)) - Number(prev.slice(0, 4))) * 12
+        + Number(cur.slice(5, 7)) - Number(prev.slice(5, 7)) - 1;
+      if (missing > 0) items.push({ gapMonths: missing });
+    }
+    items.push({ bill });
+  });
+  const axisW = 46;
+  const available = Math.max(($("trend-chart").clientWidth || 960) - axisW - 8, 320);
+  const slot = Math.max(available / Math.max(items.length, 1), 14);
   const barW = Math.min(34, Math.max(slot * 0.72, 8));
   const gap = slot - barW;
   const height = 220;
-  const width = bills.length * slot + gap;
+  const width = axisW + items.length * slot + gap;
   const labelEvery = slot >= 44 ? 1 : slot >= 30 ? 2 : slot >= 20 ? 3 : 6;
-  let x = gap / 2;
+  // Y gridlines at a nice round step.
+  const rawStep = max / 4;
+  const step = [5000, 10000, 20000, 25000, 50000, 100000].find((v) => v >= rawStep) ?? 100000;
   let svg = `<svg width="${width}" height="${height + 34}" viewBox="0 0 ${width} ${height + 34}" role="presentation">`;
-  bills.forEach((bill, index) => {
+  for (let v = 0; v <= max; v += step) {
+    const gy = height - (v / max) * (height - 16);
+    svg += `<line x1="${axisW}" y1="${gy}" x2="${width}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${axisW - 5}" y="${gy + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
+  }
+  const values = bills.map((b) => b.currentChargesCents ?? 0);
+  const peak = Math.max(...values);
+  const trough = Math.min(...values);
+  let x = axisW + gap / 2;
+  let billIndex = -1;
+  items.forEach((item) => {
+    if (item.gapMonths) {
+      svg += `<rect x="${x}" y="8" width="${barW}" height="${height - 8}" fill="none" stroke="var(--border)" stroke-dasharray="3 3"><title>${item.gapMonths} missing bill month(s)</title></rect>`;
+      svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">+${item.gapMonths}</text>`;
+      x += slot;
+      return;
+    }
+    const bill = item.bill;
+    billIndex += 1;
+    const index = billIndex;
     let y = height;
     for (const cat of ["plans", "equipment", "services", "oneTime"]) {
       const cents = bill.categories?.[cat] ?? 0;
@@ -443,11 +476,16 @@ function renderTrend(bills) {
       const dy = height - ((bill.totalDueCents ?? 0) / max) * (height - 16);
       svg += `<circle cx="${x + barW / 2}" cy="${dy}" r="3.5" fill="var(--text)"><title>Total due ${formatMoney(bill.totalDueCents)} (includes balance forward ${formatMoney(bill.balanceForwardCents)})</title></circle>`;
     }
-    if (index % labelEvery === 0 || index === bills.length - 1) {
-      svg += `<text x="${x + barW / 2}" y="${height + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(monthKey(bill.sortDate).slice(2))}</text>`;
-      if (slot >= 30) {
-        svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(bill.currentChargesCents).replace(".00", ""))}</text>`;
-      }
+    const showLabel = index % labelEvery === 0 || index === bills.length - 1;
+    if (showLabel) {
+      const anchor = index === 0 ? "start" : index === bills.length - 1 ? "end" : "middle";
+      const lx = index === 0 ? x : index === bills.length - 1 ? x + barW : x + barW / 2;
+      svg += `<text x="${lx}" y="${height + 16}" text-anchor="${anchor}" font-size="10" fill="var(--muted)">${esc(monthKey(bill.sortDate).slice(2))}</text>`;
+    }
+    // Value labels: every bar when roomy; peak/trough/latest always.
+    const v = bill.currentChargesCents ?? 0;
+    if (slot >= 30 || v === peak || v === trough || index === bills.length - 1) {
+      svg += `<text x="${x + barW / 2}" y="${Math.max(y - 5, 10)}" text-anchor="middle" font-size="10" fill="var(--text)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
     }
     x += slot;
   });
@@ -455,7 +493,8 @@ function renderTrend(bills) {
   $("trend-chart").innerHTML = svg;
   $("trend-legend").innerHTML = Object.entries(CATEGORY_COLORS)
     .map(([cat, color]) => `<span><span class="swatch" style="background:${color}"></span>${esc(cat === "oneTime" ? "One-time" : cat[0].toUpperCase() + cat.slice(1))}</span>`)
-    .join("") + `<span>● total due when it differs from current charges</span>`;
+    .join("") + `<span>● total due when it differs from current charges</span>`
+    + (items.some((i) => i.gapMonths) ? `<span>+N = N missing bill months</span>` : "");
 }
 
 function renderHeatmap(el, heat, labels, labelWidth = 40) {
