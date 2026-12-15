@@ -5,10 +5,10 @@ import { detectTmobileEra, parseTmobileBill } from "./tmobile-shared.mjs";
 
 /** @type {import("../types").BillParser} */
 export const tmobileIssueParser = {
-  id: "tmobile-issue-v1",
+  id: "tmobile-issue-v2",
   carrier: "T-Mobile",
   era: "issue",
   sampledRange: "2023-2025",
   detect: (pages) => detectTmobileEra(pages) === "issue",
-  parse: (pages, source) => parseTmobileBill(pages, source, "tmobile-issue-v1"),
+  parse: (pages, source) => parseTmobileBill(pages, source, "tmobile-issue-v2"),
 };

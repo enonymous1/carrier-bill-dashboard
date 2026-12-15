@@ -323,7 +323,10 @@ function parseDetailedCharges(mainLines, bill) {
     const installment = text.match(/^(-?\$[0-9,]+\.[0-9]{2}) installment with (-?\$[0-9,]+\.[0-9]{2}) (.+)$/);
     if (installment && lastEquipment) {
       lastEquipment.installmentCents = parseMoney(installment[1]);
-      lastEquipment.promoCreditCents = parseMoney(installment[2]);
+      // Promo is a credit. Through early 2025 it printed with a
+      // minus ("with -$26.25"); Aug 2025+ bills drop the sign
+      // ("with $26.25"), so normalize to negative either way.
+      lastEquipment.promoCreditCents = -Math.abs(parseMoney(installment[2]));
       lastEquipment.promoLabel = installment[3].trim();
       continue;
     }

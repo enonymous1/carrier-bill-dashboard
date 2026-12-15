@@ -77,7 +77,7 @@ function fictionalBillPages() {
     [18, 616, "$26.25 installment with -$26.25 Example Promo"],
     [18, 626, "ID: 555000111, Balance: $288.74, Installment 14 of 24"],
     [18, 639, "(555) 010-1003 Example Watch -$0.09"],
-    [18, 650, "$15.75 installment with -$15.84 Example Watch Promo"],
+    [18, 650, "$15.75 installment with $15.84 Example Watch Promo"],
     [18, 660, "ID: 555000222, Balance: $220.50, Installment 11 of 24"],
     [18, 699, "SERVICES $0.00"],
   ]);
@@ -293,10 +293,10 @@ test("final-installment promo line nets into device, third-party split ties", ()
 });
 
 test("parser registry dispatches by layout era, rejects unknown", () => {
-  assert.deepEqual(PARSERS.map((p) => p.id), ["tmobile-period-v1", "tmobile-issue-v1"]);
+  assert.deepEqual(PARSERS.map((p) => p.id), ["tmobile-period-v1", "tmobile-issue-v2"]);
   const bill = parseBill(fictionalBillPages(), { fileName: "fictional.pdf" });
-  assert.equal(bill.parserId, "tmobile-issue-v1");
-  assert.equal(detectParser(fictionalBillPages()).id, "tmobile-issue-v1");
+  assert.equal(bill.parserId, "tmobile-issue-v2");
+  assert.equal(detectParser(fictionalBillPages()).id, "tmobile-issue-v2");
   const rejected = parseBill([page([[18, 72, "Quarterly report"]])], {});
   assert.equal(rejected.ok, false);
   assert.match(rejected.reason, /no registered parser/);

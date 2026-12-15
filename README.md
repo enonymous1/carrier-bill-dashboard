@@ -102,7 +102,7 @@ Menu labels move; "detailed" and "PDF" are the landmarks.
 - "Known future changes" lists only dates printed on the bills
   (installment payoff). It is not a forecast.
 - Two T-Mobile layout eras are recognized: 2021–2022 ("bill period") and
-  2023–2025 ("bill issue date", wearables, advance regular charges),
+  2023–2026 ("bill issue date", wearables, advance regular charges),
   dispatched by layout markers in a versioned parser registry.
   Unknown layouts warn rather than guess. Scanned/image-only PDFs are not
   OCR'd. Not affiliated with T-Mobile.

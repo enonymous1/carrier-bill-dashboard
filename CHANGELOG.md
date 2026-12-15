@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.7 — 2026-12-14
+
+- Aug 2025+ bills drop the minus sign on equipment promo
+  credits ("installment with $26.25 promo"); parser now
+  normalizes promo credits to negative either way
+  (`tmobile-issue-v2`). Verified against Aug 2025 and
+  Nov 2026 detailed bills: all checks pass.
+- Per-repo AGENTS.md added.
+
 ## 0.7.6 — 2026-12-14
 
 - "Getting your bills from T-Mobile" guidance in How it works
