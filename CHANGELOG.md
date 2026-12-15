@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.10 — 2026-12-15
+
+- Monthly chart scrolls instead of squeezing: minimum slot
+  width gives every bar its month + value labels at any
+  history length, drag-to-pan/scroll to traverse, dollar axis
+  pinned while scrolling.
+
 ## 0.7.9 — 2026-12-15
 
 - Chart label collisions fixed: gap count now sits vertically

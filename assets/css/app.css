@@ -276,6 +276,8 @@ select, input[type="month"] { font: inherit; color: var(--text); background: var
 .stat-card .value { font-size: 1.45rem; font-weight: 700; margin: 0.15rem 0; }
 .stat-card .sub { color: var(--muted); font-size: 0.88rem; }
 .chart { overflow-x: auto; padding: 0.5rem 0; }
+.chart-inner { display: flex; width: max-content; }
+.chart-axis { position: sticky; left: 0; z-index: 1; background: var(--surface); flex: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: 0.9rem; }
 .legend .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 0.2rem; margin-right: 0.35rem; vertical-align: -0.1rem; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 0.6rem; background: var(--bg); }

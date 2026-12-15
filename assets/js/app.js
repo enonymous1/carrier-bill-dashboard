@@ -434,8 +434,11 @@ function renderTrend(bills) {
     items.push({ bill });
   });
   const axisW = 46;
+  // Scroll to fit everything: every bar gets room for its month
+  // and value labels; the container scrolls (drag-to-pan) and
+  // the dollar axis stays pinned while it does.
   const available = Math.max(($("trend-chart").clientWidth || 960) - axisW - 8, 320);
-  const slot = Math.max(available / Math.max(items.length, 1), 14);
+  const slot = Math.max(available / Math.max(items.length, 1), 46);
   const barW = Math.min(34, Math.max(slot * 0.72, 8));
   const gap = slot - barW;
   const height = 220;
@@ -444,16 +447,18 @@ function renderTrend(bills) {
   // Y gridlines at a nice round step.
   const rawStep = max / 4;
   const step = [5000, 10000, 20000, 25000, 50000, 100000].find((v) => v >= rawStep) ?? 100000;
-  let svg = `<svg width="${width}" height="${height + 34}" viewBox="0 0 ${width} ${height + 34}" role="presentation">`;
+  let axis = `<svg width="${axisW}" height="${height + 34}" viewBox="0 0 ${axisW} ${height + 34}" role="presentation">`;
+  let svg = `<svg width="${width - axisW}" height="${height + 34}" viewBox="0 0 ${width - axisW} ${height + 34}" role="presentation">`;
   for (let v = 0; v <= max; v += step) {
     const gy = height - (v / max) * (height - 16);
-    svg += `<line x1="${axisW}" y1="${gy}" x2="${width}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
-    svg += `<text x="${axisW - 5}" y="${gy + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
+    svg += `<line x1="0" y1="${gy}" x2="${width - axisW}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
+    axis += `<text x="${axisW - 5}" y="${gy + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(formatMoney(v).replace(".00", ""))}</text>`;
   }
+  axis += "</svg>";
   const values = bills.map((b) => b.currentChargesCents ?? 0);
   const peak = Math.max(...values);
   const trough = Math.min(...values);
-  let x = axisW + gap / 2;
+  let x = gap / 2;
   let billIndex = -1;
   items.forEach((item) => {
     if (item.gapMonths) {
@@ -494,7 +499,8 @@ function renderTrend(bills) {
     x += slot;
   });
   svg += "</svg>";
-  $("trend-chart").innerHTML = svg;
+  $("trend-chart").innerHTML =
+    `<div class="chart-inner"><div class="chart-axis">${axis}</div>${svg}</div>`;
   $("trend-legend").innerHTML = Object.entries(CATEGORY_COLORS)
     .map(([cat, color]) => `<span><span class="swatch" style="background:${color}"></span>${esc(cat === "oneTime" ? "One-time" : cat[0].toUpperCase() + cat.slice(1))}</span>`)
     .join("") + `<span>● total due when it differs from current charges</span>`
